@@ -157,6 +157,8 @@ std::vector<PaletteCommand> BuildCommands(wxWindow* target) {
     HotkeysDlg(target).ShowModal();
   });
   add(_("About OpenCPN"), app, "", "help version", post(ID_ABOUT));
+  add(_("Welcome tour"), app, "", "help intro onboarding tutorial new",
+      post(ID_MENU_WELCOME_TOUR));
   add(_("Quit OpenCPN"), app, Key("Ctrl Q"), "exit close",
       post(ID_MENU_OQUIT));
 

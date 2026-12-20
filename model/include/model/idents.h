@@ -146,6 +146,8 @@ enum {
 
   ID_MENU_SHOW_NAVOBJECTS,
   ID_MENU_COMMAND_PALETTE,
+  ID_MENU_WELCOME_TOUR,
+  ID_MENU_SETTINGS_CHARTS,
 };
 
 //      A global definition for window, timer and other ID's as needed.

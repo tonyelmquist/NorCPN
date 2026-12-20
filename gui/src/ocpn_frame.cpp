@@ -101,6 +101,7 @@
 #include "about_frame_impl.h"
 #include "about.h"
 #include "command_palette.h"
+#include "welcome_tour.h"
 #include "inspector_panel.h"
 #include "shapefile_basemap.h"
 #include "ui_theme.h"
@@ -2403,6 +2404,18 @@ void MyFrame::OnToolLeftClick(wxCommandEvent &event) {
       break;
     }
 
+    case ID_MENU_WELCOME_TOUR: {
+      welcome_tour::Show(this);
+      break;
+    }
+
+    case ID_MENU_SETTINGS_CHARTS: {  // Settings opened on Charts
+      options_lastPage = 1;
+      options_subpage = 0;
+      ScheduleSettingsDialog();
+      break;
+    }
+
     case ID_MENU_ZOOM_IN: {
       if (GetFocusCanvas()) {
         GetFocusCanvas()->ZoomCanvas(g_plus_minus_zoom_factor, false);
@@ -3779,6 +3792,7 @@ void MyFrame::RegisterGlobalMenuItems() {
   wxMenu *help_menu = new wxMenu();
   help_menu->Append(wxID_ABOUT, _("About OpenCPN"));
   help_menu->Append(wxID_HELP, _("OpenCPN Help"));
+  help_menu->Append(ID_MENU_WELCOME_TOUR, _("Welcome Tour"));
   m_pMenuBar->Append(help_menu, _("&Help"));
 
   // Set initial values for menu check items and radio items
@@ -4886,6 +4900,16 @@ void MyFrame::OnInitTimer(wxTimerEvent &event) {
       }
 
       wxLogMessage("OnInitTimer...Finalize Canvases");
+
+      // NorCPN: introduce the new layout once, after start-up settles.
+      CallAfter([this]() {
+        wxTimer *t = new wxTimer();
+        t->Bind(wxEVT_TIMER, [this, t](wxTimerEvent &) {
+          welcome_tour::MaybeShowOnStartup(this);
+          CallAfter([t]() { delete t; });
+        });
+        t->StartOnce(1500);
+      });
 
       for (unsigned int i = 0; i < g_canvasArray.GetCount(); i++) {
         ChartCanvas *cc = g_canvasArray.Item(i);
