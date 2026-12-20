@@ -39,6 +39,7 @@
 #include "model/gui_events.h"
 
 #include "gui_lib.h"
+#include "toast.h"
 #include "timers.h"
 #include "font_mgr.h"
 #include "ocpn_platform.h"
@@ -138,6 +139,13 @@ int OCPNMessageBox(wxWindow* parent, const wxString& message,
 
 #else
   int ret = wxID_OK;
+
+  // NorCPN: plain notices (OK button only) on the main window become
+  // non-modal toasts instead of blocking the chart.
+  if (toast::CanReplaceMessageBox(parent, style)) {
+    toast::Show(caption, message, toast::LevelForStyle(style), timeout_sec);
+    return wxID_OK;
+  }
 
   TimedMessageBox tbox(parent, message, caption, style, timeout_sec,
                        wxPoint(x, y));
