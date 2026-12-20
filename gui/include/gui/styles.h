@@ -157,6 +157,13 @@ public:
 
   static wxBitmap SetBitmapBrightness(wxBitmap& bitmap, ColorScheme cs);
   static wxBitmap TintBitmapForNight(wxBitmap& bitmap);
+  /** NorCPN rail: tools are drawn as an icon over a text label. */
+  bool HasToolLabels() const {
+    return sysname == "MUI_flat" && currentOrientation == 1;
+  }
+  /** A tool's icon at \a size, uncached, dimmed/tinted for the scheme;
+   * null if the style has no SVG for it. */
+  wxBitmap GetPlainToolIcon(const wxString& toolname, int size);
   static wxBitmap SetBitmapBrightnessAbs(wxBitmap& bitmap, double level);
 
   void SetOrientation(long orient);

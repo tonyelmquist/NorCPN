@@ -588,6 +588,18 @@ wxBitmap Style::SetBitmapBrightness(wxBitmap& bitmap, ColorScheme cs) {
 
 // Night: icons become dim red monochrome, keeping their shading, so the
 // toolbar no longer emits white/grey light on a dark-adapted bridge.
+wxBitmap Style::GetPlainToolIcon(const wxString& toolname, int size) {
+#ifdef ocpnUSE_SVG
+  wxString path = myConfigFileDir + sysname + wxFileName::GetPathSeparator() +
+                  toolname + ".svg";
+  if (wxFileExists(path)) {
+    wxBitmap bm = LoadSVG(path, size, size);
+    if (bm.IsOk()) return SetBitmapBrightness(bm, colorscheme);
+  }
+#endif
+  return wxNullBitmap;
+}
+
 wxBitmap Style::TintBitmapForNight(wxBitmap& bitmap) {
   wxImage image = bitmap.ConvertToImage();
   const wxColour tint = GetGlobalColor("UICHT");

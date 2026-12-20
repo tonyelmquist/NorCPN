@@ -29,6 +29,7 @@
 #endif
 
 #include "config.h"
+#include "ui_theme.h"
 #include "toolbar.h"
 
 #include "model/ais_state_vars.h"
@@ -146,6 +147,8 @@ public:
   wxString pluginRolloverIconSVG;
   wxString pluginToggledIconSVG;
   wxBitmap m_activeBitmap;
+  wxBitmap m_labelled;      ///< NorCPN rail: icon + label, see LabelledBitmap
+  wxString m_labelledKey;   ///< State m_labelled was drawn for
 };
 
 //---------------------------------------------------------------------------------------
@@ -370,6 +373,10 @@ void ocpnFloatingToolbarDialog::SetColorScheme(ColorScheme cs) {
 wxSize ocpnFloatingToolbarDialog::GetToolSize() {
   wxSize style_tool_size;
   if (m_ptoolbar) {
+    // The style is shared and only switched in Realize(): make sure the
+    // size asked for is this toolbar's orientation's (the vertical rail's
+    // tools are larger than the horizontal ones).
+    m_style->SetOrientation(m_orient);
     style_tool_size = m_style->GetToolSize();
 
     style_tool_size.x *= m_sizefactor;
@@ -384,6 +391,7 @@ wxSize ocpnFloatingToolbarDialog::GetToolSize() {
 
 void ocpnFloatingToolbarDialog::SetGeometry(bool bAvoid, wxRect rectAvoid) {
   if (m_ptoolbar) {
+    m_style->SetOrientation(m_orient);
     wxSize style_tool_size = m_style->GetToolSize();
 
     style_tool_size.x *= m_sizefactor;
@@ -1476,11 +1484,96 @@ void ocpnToolBarSimple::CreateToolBitmap(wxToolBarToolBase *toolBase) {
       }
     }
   }
+  if (m_style->HasToolLabels() && bmp.IsOk())
+    bmp = LabelledBitmap(tool, bmp);
   tool->m_activeBitmap = bmp;
 }
 
 // NB! The current DrawTool code assumes that plugin tools are never disabled
 // when they are present on the toolbar, since disabled plugins are removed.
+
+namespace {
+
+/** Short rail label for a tool: what the mockup shows under each icon. */
+wxString RailLabel(ocpnToolBarTool *tool) {
+  wxString name = tool->GetToolname();
+  if (name == "MUI_menu") return _("Menu");
+  if (name == "MUI_settings") return _("Settings");
+  if (name == "MUI_route") return _("Route");
+  if (name == "MUI_RMD") return _("Library");
+  if (name == "MUI_track") return _("Track");
+  if (name == "MUI_colorscheme")
+    return ui_theme::IsNight() ? _("Night")
+           : ui_theme::IsDark() ? _("Dusk")
+                                : _("Day");
+  // Plugins: their own short help, without any "(Ctrl-X)" hint.
+  wxString help = tool->GetShortHelp();
+  int paren = help.Find(" (");
+  if (paren != wxNOT_FOUND) help = help.Left(paren);
+  return help;
+}
+
+}  // namespace
+
+wxBitmap ocpnToolBarSimple::LabelledBitmap(wxToolBarToolBase *toolBase,
+                                           const wxBitmap &bmp) {
+  ocpnToolBarTool *tool = (ocpnToolBarTool *)toolBase;
+  // The tool's own size: a plugin's bitmap (e.g. WMM at night) can come
+  // back smaller than the tool, and must not shrink the tile with it.
+  const int w = tool->m_width > 0 ? tool->m_width : bmp.GetWidth();
+  const int h = tool->m_height > 0 ? tool->m_height : bmp.GetHeight();
+  if (w < 24 || h < 24) return bmp;
+
+  wxString label = RailLabel(tool);
+  wxColour back = GetGlobalColor("UICHR");
+  wxString key = wxString::Format("%d%d%d|%s|%06lx|%dx%d", tool->IsToggled(),
+                                  tool->rollover, tool->IsEnabled(), label,
+                                  (unsigned long)back.GetRGB(), w, h);
+  if (key == tool->m_labelledKey && tool->m_labelled.IsOk())
+    return tool->m_labelled;
+
+  wxBitmap out(w, h);
+  {
+    wxMemoryDC dc(out);
+    dc.SetBackground(wxBrush(back));
+    dc.Clear();
+    // Toggled: a rounded accent tile behind icon and label, as in the
+    // mockup's rail; hover: a quieter one.
+    if (tool->IsToggled() || tool->rollover) {
+      dc.SetPen(*wxTRANSPARENT_PEN);
+      dc.SetBrush(wxBrush(GetGlobalColor(tool->IsToggled() ? "UICHA" : "UICHB")));
+      dc.DrawRoundedRectangle(0, 0, w, h, wxMax(4, h / 6));
+    }
+
+    int is = h * 56 / 100;
+    wxBitmap icon;
+    if (!tool->isPluginTool)
+      icon = m_style->GetPlainToolIcon(tool->GetToolname(), is);
+    if (!icon.IsOk()) {
+      // Plugin or raster icon: shrink the bitmap the style built.
+      wxImage img = bmp.ConvertToImage();
+      int iw = wxMax(1, is * bmp.GetWidth() / wxMax(1, bmp.GetHeight()));
+      icon = wxBitmap(img.Scale(iw, is, wxIMAGE_QUALITY_HIGH));
+    }
+    dc.DrawBitmap(icon, (w - icon.GetWidth()) / 2, h * 8 / 100, true);
+
+    wxFont font(wxFontInfo(wxSize(0, wxMax(9, h * 21 / 100)))
+                    .Family(wxFONTFAMILY_SWISS));
+    dc.SetFont(font);
+    dc.SetTextForeground(
+        GetGlobalColor(tool->IsEnabled() ? "UICHT" : "UICHM"));
+    wxCoord tw, th;
+    dc.GetTextExtent(label, &tw, &th);
+    while (tw > w - 4 && label.Length() > 2) {
+      label = label.Left(label.Length() - 2) + wxString::FromUTF8("\xE2\x80\xA6");
+      dc.GetTextExtent(label, &tw, &th);
+    }
+    dc.DrawText(label, (w - tw) / 2, h - th - h * 6 / 100);
+  }
+  tool->m_labelled = out;
+  tool->m_labelledKey = key;
+  return out;
+}
 
 void ocpnToolBarSimple::DrawTool(wxDC &dc, wxToolBarToolBase *toolBase) {
   ocpnToolBarTool *tool = (ocpnToolBarTool *)toolBase;
@@ -1605,6 +1698,9 @@ void ocpnToolBarSimple::DrawTool(wxDC &dc, wxToolBarToolBase *toolBase) {
       }
     }
   }
+
+  if (m_style->HasToolLabels() && bmp.IsOk())
+    bmp = LabelledBitmap(tool, bmp);
 
   if (tool->firstInLine) {
     m_style->DrawToolbarLineStart(bmp, m_sizefactor);

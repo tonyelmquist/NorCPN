@@ -335,6 +335,8 @@ protected:
   // helpers
   void DrawTool(wxToolBarToolBase *tool);
   virtual void DrawTool(wxDC &dc, wxToolBarToolBase *tool);
+  /** NorCPN rail: \a bmp redrawn as icon over label (cached per tool). */
+  wxBitmap LabelledBitmap(wxToolBarToolBase *tool, const wxBitmap &bmp);
   void CreateToolBitmap(wxToolBarToolBase *toolBase);
 
   bool m_dirty;
