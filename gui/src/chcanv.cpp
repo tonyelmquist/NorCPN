@@ -11438,6 +11438,12 @@ wxString ChartCanvas::FinishRoute() {
 
 void ChartCanvas::HideGlobalToolbar() {
   if (m_canvasIndex == 0) {
+    // NorCPN: a docked rail never covers the chart, and it shows the
+    // route tool toggled on while a route is drawn, so keep it.
+    if (m_sideRail && m_sideRail->GetWidth() > 0) {
+      m_last_TBviz = false;
+      return;
+    }
     m_last_TBviz = top_frame::Get()->SetGlobalToolbarViz(false);
   }
 }

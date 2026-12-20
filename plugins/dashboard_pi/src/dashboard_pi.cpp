@@ -612,6 +612,15 @@ int dashboard_pi::Init() {
     normalIcon = "";
     toggledIcon = "";
     rolloverIcon = "";
+    // NorCPN: the flat style ships a matching line icon.
+    wxString flat = *GetpSharedDataLocation() + "uidata" +
+                    wxFileName::GetPathSeparator() + "MUI_flat" +
+                    wxFileName::GetPathSeparator() + "Dashboard";
+    if (GetActiveStyleName() == "MUI_flat" && wxFileExists(flat + ".svg")) {
+      normalIcon = flat + ".svg";
+      toggledIcon = flat + ".svg";
+      rolloverIcon = flat + ".svg";
+    }
   }
 
   m_toolbar_item_id = InsertPlugInToolSVG(
