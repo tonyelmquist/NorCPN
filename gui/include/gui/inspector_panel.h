@@ -25,6 +25,7 @@
 class ChartCanvas;
 class Route;
 class RoutePoint;
+class Track;
 class wxButton;
 class wxListCtrl;
 class wxStaticText;
@@ -38,6 +39,10 @@ public:
   static void ShowRoute(ChartCanvas* cc, Route* route);
   /** Show \a point (a mark or route waypoint) in the inspector. */
   static void ShowMark(ChartCanvas* cc, RoutePoint* point);
+  /** Show a recorded (or the active) track. */
+  static void ShowTrack(ChartCanvas* cc, Track* track);
+  /** Show an AIS target; its figures refresh live. */
+  static void ShowAIS(ChartCanvas* cc, int mmsi);
   /** Hide the inspector if it exists. */
   static void HideInspector();
   /** Re-colour after a day/dusk/night change. */
@@ -54,11 +59,15 @@ private:
   void Theme();
   Route* GetRoute();
   RoutePoint* GetPoint();
+  Track* GetTrack();
+  bool AISExists();
+  void ZoomToBox(double lat0, double lon0, double lat1, double lon1);
   void CommitName();
   void OnTimer(wxTimerEvent&);
   void OnAction(int id);
 
-  enum class Kind { kNone, kRoute, kMark };
+  enum class Kind { kNone, kRoute, kMark, kTrack, kAIS };
+  int m_mmsi = 0;
   Kind m_kind = Kind::kNone;
   wxString m_guid;  ///< Looked up on each use: objects can vanish under us
   ChartCanvas* m_canvas = nullptr;

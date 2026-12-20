@@ -240,6 +240,9 @@ void CanvasMenuHandler::RunAction(Action a) {
     case Action::kMarkDelete:
       id = ID_WP_MENU_DELPOINT;
       break;
+    case Action::kTrackDelete:
+      id = ID_TK_MENU_DELETE;
+      break;
   }
   wxCommandEvent ev(wxEVT_MENU, id);
   PopupMenuHandler(ev);

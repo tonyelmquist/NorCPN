@@ -23,6 +23,8 @@
 #include <wx/listctrl.h>
 #include <wx/wrapsizer.h>
 
+#include "model/ais_decoder.h"
+#include "model/ais_target_data.h"
 #include "model/georef.h"
 #include "model/navobj_db.h"
 #include "model/navutil_base.h"
@@ -30,6 +32,7 @@
 #include "model/route.h"
 #include "model/route_point.h"
 #include "model/routeman.h"
+#include "model/track.h"
 
 #include "canvas_menu.h"
 #include "chcanv.h"
@@ -53,7 +56,8 @@ enum {
   kActNavigateTo,
   kActCenter,
   kActEdit,
-  kActDelete
+  kActDelete,
+  kActStopTrack
 };
 
 wxString Deg() { return wxString::FromUTF8("\xC2\xB0"); }
@@ -202,6 +206,29 @@ void InspectorPanel::ShowMark(ChartCanvas* cc, RoutePoint* point) {
   top_frame::Get()->RefreshAllCanvas(false);
 }
 
+void InspectorPanel::ShowTrack(ChartCanvas* cc, Track* track) {
+  InspectorPanel* p = Get(true);
+  if (!p || !track) return;
+  ClearHighlight(p->GetRoute(), p->GetPoint());
+  p->m_canvas = cc;
+  p->m_kind = Kind::kTrack;
+  p->m_guid = track->m_GUID;
+  p->Rebuild();
+  p->ShowPane(true);
+}
+
+void InspectorPanel::ShowAIS(ChartCanvas* cc, int mmsi) {
+  InspectorPanel* p = Get(true);
+  if (!p) return;
+  ClearHighlight(p->GetRoute(), p->GetPoint());
+  p->m_canvas = cc;
+  p->m_kind = Kind::kAIS;
+  p->m_guid.Clear();
+  p->m_mmsi = mmsi;
+  p->Rebuild();
+  p->ShowPane(true);
+}
+
 void InspectorPanel::HideInspector() {
   InspectorPanel* p = Get(false);
   if (!p) return;
@@ -230,6 +257,26 @@ Route* InspectorPanel::GetRoute() {
 RoutePoint* InspectorPanel::GetPoint() {
   if (m_kind != Kind::kMark || !pWayPointMan) return nullptr;
   return pWayPointMan->FindRoutePointByGUID(m_guid);
+}
+
+Track* InspectorPanel::GetTrack() {
+  if (m_kind != Kind::kTrack || !g_pRouteMan) return nullptr;
+  return g_pRouteMan->FindTrackByGUID(m_guid);
+}
+
+bool InspectorPanel::AISExists() {
+  return m_kind == Kind::kAIS && g_pAIS &&
+         g_pAIS->Get_Target_Data_From_MMSI(m_mmsi) != nullptr;
+}
+
+void InspectorPanel::ZoomToBox(double lat0, double lon0, double lat1,
+                               double lon1) {
+  double clat = (lat0 + lat1) / 2, clon = (lon0 + lon1) / 2;
+  double h_m = wxMax(1.0, (lat1 - lat0) * 60 * 1852);
+  double w_m = wxMax(1.0, (lon1 - lon0) * 60 * 1852 * cos(clat * M_PI / 180));
+  double ppm = 0.8 * wxMin(m_canvas->GetCanvasWidth() / w_m,
+                           m_canvas->GetCanvasHeight() / h_m);
+  m_canvas->JumpToPosition(clat, clon, ppm);
 }
 
 void InspectorPanel::Rebuild() {
@@ -287,6 +334,32 @@ void InspectorPanel::Rebuild() {
     m_description->SetLabel(d);
     m_description->Show(!d.IsEmpty());
     m_legs->Hide();
+  } else if (Track* t = GetTrack()) {
+    m_kindLabel->SetLabel(t->IsRunning() ? _("RECORDING TRACK") : _("TRACK"));
+    m_name->ChangeValue(t->GetName());
+    m_name->Enable(!t->m_bIsInLayer);
+    if (t->IsRunning()) add(kActStopTrack, _("Stop recording"));
+    add(kActZoom, _("Show all"));
+    add(kActEdit, _("Edit details..."));
+    add(kActDelete, _("Delete"));
+    m_description->Hide();
+    m_legs->Hide();
+  } else if (m_kind == Kind::kAIS) {
+    auto td = g_pAIS ? g_pAIS->Get_Target_Data_From_MMSI(m_mmsi) : nullptr;
+    m_kindLabel->SetLabel(
+        td ? wxString(_("AIS")) + " · " + td->Get_class_string(true)
+           : wxString(_("AIS")));
+    m_name->ChangeValue(td ? td->GetFullName()
+                           : wxString::Format("%09d", m_mmsi));
+    m_name->Enable(false);
+    add(kActCenter, _("Center"));
+    add(kActEdit, _("Target details..."));
+    m_description->SetLabel(
+        td ? wxString::Format("MMSI %09d", m_mmsi) + "\n" +
+                 td->Get_vessel_type_string()
+           : wxString());
+    m_description->Show(td != nullptr);
+    m_legs->Hide();
   }
   RefreshFigures();
   Theme();
@@ -312,6 +385,33 @@ void InspectorPanel::RefreshFigures() {
                              FormatDist(dist));
     }
     m_subline->SetLabel(sub);
+  } else if (Track* t = GetTrack()) {
+    m_headline->SetLabel(
+        FormatDist(t->Length()) + "  " +
+        wxString::Format(_("%d points"), t->GetnPoints()));
+    wxString sub;
+    TrackPoint* a = t->GetPoint(0);
+    TrackPoint* b = t->GetLastPoint();
+    if (a && b && a->GetCreateTime().IsValid() &&
+        b->GetCreateTime().IsValid()) {
+      wxTimeSpan span = b->GetCreateTime() - a->GetCreateTime();
+      sub = wxString::Format(_("Started %s, took %s"),
+                             a->GetCreateTime().FormatISOCombined(' ').Left(16),
+                             span.Format(_("%H h %M min")));
+    }
+    m_subline->SetLabel(sub);
+  } else if (m_kind == Kind::kAIS) {
+    auto td = g_pAIS ? g_pAIS->Get_Target_Data_From_MMSI(m_mmsi) : nullptr;
+    if (td) {
+      m_headline->SetLabel(
+          wxString::Format(_("SOG %.1f kn  COG %s"), td->SOG,
+                           td->COG > 360 ? wxString("---") : FormatBrg(td->COG)));
+      wxString sub = FormatBrg(td->Brg) + ", " + FormatDist(td->Range_NM);
+      if (td->bCPA_Valid)
+        sub += "\n" + wxString::Format(_("CPA %s in %.0f min"),
+                                       FormatDist(td->CPA), td->TCPA);
+      m_subline->SetLabel(sub);
+    }
   } else if (RoutePoint* p = GetPoint()) {
     m_headline->SetLabel(toSDMM(1, p->m_lat) + "   " + toSDMM(2, p->m_lon));
     wxString sub;
@@ -379,6 +479,10 @@ void InspectorPanel::CommitName() {
     if (p->m_bIsInLayer) return;
     p->SetName(name);
     NavObj_dB::GetInstance().UpdateRoutePoint(p);
+  } else if (Track* t = GetTrack()) {
+    if (t->m_bIsInLayer) return;
+    t->SetName(name);
+    NavObj_dB::GetInstance().UpdateTrack(t);
   }
   m_name->SetModified(false);
   top_frame::Get()->RefreshAllCanvas(false);
@@ -386,7 +490,8 @@ void InspectorPanel::CommitName() {
 
 void InspectorPanel::OnTimer(wxTimerEvent&) {
   if (m_kind == Kind::kNone) return;
-  if (!GetRoute() && !GetPoint()) {  // deleted elsewhere
+  if (!GetRoute() && !GetPoint() && !GetTrack() &&
+      !AISExists()) {  // deleted elsewhere / target lost
     HideInspector();
     return;
   }
@@ -398,9 +503,10 @@ void InspectorPanel::OnAction(int id) {
   CommitName();
   Route* r = GetRoute();
   RoutePoint* p = GetPoint();
+  Track* t = GetTrack();
   using A = CanvasMenuHandler::Action;
-  auto run = [this, r, p](A a) {
-    CanvasMenuHandler h(m_canvas, r, nullptr, p, -1, nullptr, nullptr);
+  auto run = [this, r, p, t](A a) {
+    CanvasMenuHandler h(m_canvas, r, t, p, -1, nullptr, nullptr);
     h.RunAction(a);
   };
 
@@ -420,6 +526,14 @@ void InspectorPanel::OnAction(int id) {
     case kActCenter:
       if (p)
         m_canvas->JumpToPosition(p->m_lat, p->m_lon, m_canvas->GetVPScale());
+      if (m_kind == Kind::kAIS && g_pAIS) {
+        auto td = g_pAIS->Get_Target_Data_From_MMSI(m_mmsi);
+        if (td)
+          m_canvas->JumpToPosition(td->Lat, td->Lon, m_canvas->GetVPScale());
+      }
+      break;
+    case kActStopTrack:
+      if (t && t->IsRunning()) top_frame::Get()->TrackOff();
       break;
     case kActZoom:
       if (r && r->GetnPoints() > 0) {
@@ -431,28 +545,36 @@ void InspectorPanel::OnAction(int id) {
           lon0 = wxMin(lon0, q->m_lon);
           lon1 = wxMax(lon1, q->m_lon);
         }
-        double clat = (lat0 + lat1) / 2, clon = (lon0 + lon1) / 2;
-        double h_m = wxMax(1.0, (lat1 - lat0) * 60 * 1852);
-        double w_m =
-            wxMax(1.0, (lon1 - lon0) * 60 * 1852 * cos(clat * M_PI / 180));
-        double ppm = 0.8 * wxMin(m_canvas->GetCanvasWidth() / w_m,
-                                 m_canvas->GetCanvasHeight() / h_m);
-        m_canvas->JumpToPosition(clat, clon, ppm);
+        ZoomToBox(lat0, lon0, lat1, lon1);
+      }
+      if (t && t->GetnPoints() > 0) {
+        double lat0 = 90, lat1 = -90, lon0 = 180, lon1 = -180;
+        for (int i = 0; i < t->GetnPoints(); i++) {
+          TrackPoint* q = t->GetPoint(i);
+          lat0 = wxMin(lat0, q->m_lat);
+          lat1 = wxMax(lat1, q->m_lat);
+          lon0 = wxMin(lon0, q->m_lon);
+          lon1 = wxMax(lon1, q->m_lon);
+        }
+        ZoomToBox(lat0, lon0, lat1, lon1);
       }
       break;
     case kActEdit:
       if (r) m_canvas->ShowRoutePropertiesDialog(_("Route Properties"), r);
       if (p) m_canvas->ShowMarkPropertiesDialog(p);
+      if (t) m_canvas->ShowTrackPropertiesDialog(t);
+      if (m_kind == Kind::kAIS) ShowAISTargetQueryDialog(m_canvas, m_mmsi);
       break;
     case kActDelete:
       if (r) run(A::kRouteDelete);
       if (p) run(A::kMarkDelete);
+      if (t) run(A::kTrackDelete);
       break;
   }
 
   // The action may have deleted or changed the object.
   CallAfter([this]() {
-    if (!GetRoute() && !GetPoint())
+    if (!GetRoute() && !GetPoint() && !GetTrack() && !AISExists())
       HideInspector();
     else
       Rebuild();

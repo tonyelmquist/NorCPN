@@ -61,7 +61,8 @@ public:
     kRouteReverse,
     kRouteDelete,
     kMarkNavigateTo,
-    kMarkDelete
+    kMarkDelete,
+    kTrackDelete
   };
   /** Run \a a on the route/point given to the constructor. */
   void RunAction(Action a);

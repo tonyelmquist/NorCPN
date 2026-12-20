@@ -8504,7 +8504,7 @@ bool ChartCanvas::MouseEventProcessObjects(wxMouseEvent &event) {
       if (pFindAIS) {
         m_FoundAIS_MMSI = pFindAIS->GetUserData();
         if (g_pAIS->Get_Target_Data_From_MMSI(m_FoundAIS_MMSI)) {
-          ShowAISTargetQueryDialog(this, m_FoundAIS_MMSI);
+          InspectorPanel::ShowAIS(this, m_FoundAIS_MMSI);
         }
         return true;
       }
@@ -8607,7 +8607,7 @@ bool ChartCanvas::MouseEventProcessObjects(wxMouseEvent &event) {
         return true;
       Track *pt = (Track *)cursorItem->m_pData3;
       if (pt->IsVisible()) {
-        ShowTrackPropertiesDialog(pt);
+        InspectorPanel::ShowTrack(this, pt);
         return true;
       }
     }

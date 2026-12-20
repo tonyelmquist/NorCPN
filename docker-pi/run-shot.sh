@@ -14,6 +14,10 @@ Xvfb :99 -screen 0 1440x900x24 >/dev/null 2>&1 &
 sleep 1
 fluxbox >/dev/null 2>&1 &
 sleep 1
+# FIXTURES=1: preload test routes/tracks (imported from navobj.xml on first run)
+if [ -n "$FIXTURES" ]; then
+  mkdir -p ~/.opencpn && cp /src/docker-pi/fixtures/navobj.xml ~/.opencpn/
+fi
 opencpn > "$out/opencpn.log" 2>&1 &
 sleep 20
 
