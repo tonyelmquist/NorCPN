@@ -540,7 +540,7 @@ void Piano::DrawGLSL(int off) {
 void Piano::SetColorScheme(ColorScheme cs) {
   //    Recreate the local brushes
 
-  m_backBrush = wxBrush(GetGlobalColor("UIBDR"), wxBRUSHSTYLE_SOLID);
+  m_backBrush = wxBrush(GetGlobalColor("UICHR"), wxBRUSHSTYLE_SOLID);
 
   m_rBrush = wxBrush(GetGlobalColor("BLUE2"),
                      wxBRUSHSTYLE_SOLID);  // Raster Chart unselected

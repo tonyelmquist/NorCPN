@@ -156,6 +156,7 @@ public:
   void DrawToolbarLineEnd(wxBitmap& bmp, double scale = 1.0);
 
   static wxBitmap SetBitmapBrightness(wxBitmap& bitmap, ColorScheme cs);
+  static wxBitmap TintBitmapForNight(wxBitmap& bitmap);
   static wxBitmap SetBitmapBrightnessAbs(wxBitmap& bitmap, double level);
 
   void SetOrientation(long orient);

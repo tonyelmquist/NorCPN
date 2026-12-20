@@ -991,13 +991,14 @@ void MyFrame::SetAndApplyColorScheme(ColorScheme cs) {
 
   g_pauimgr->Update();
 
-  g_StyleManager->GetCurrentStyle()->SetColorScheme(cs);
-
   if (ps52plib) ps52plib->SetPLIBColorScheme(SchemeName, ChartCtxFactory());
 
-  //    Set up a pointer to the proper hash table
+  //    Set up a pointer to the proper hash table. Done before the style is
+  //    switched: tool backgrounds and night icon tint read UI tokens.
   pcurrent_user_color_hash =
       user_colors::GetMapByScheme(SchemeName.ToStdString());
+
+  g_StyleManager->GetCurrentStyle()->SetColorScheme(cs);
 
   SetSystemColors(cs);
 

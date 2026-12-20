@@ -170,7 +170,7 @@ ocpnFloatingToolbarDialog::ocpnFloatingToolbarDialog(wxWindow *parent,
   m_bAutoHideToolbar = false;
   m_nAutoHideToolbar = 5;
   m_toolbar_scale_tools_shown = false;
-  m_backcolorString = "GREY3";
+  m_backcolorString = "UICHR";  // overlay chrome token
   m_toolShowMask = "XXXXXXXXXXXXXXXX";
   n_toolbarHideMethod = TOOLBAR_HIDE_TO_GRABBER;
   b_canToggleOrientation = true;
@@ -178,7 +178,7 @@ ocpnFloatingToolbarDialog::ocpnFloatingToolbarDialog(wxWindow *parent,
   m_auxOffsetY = 0;
 
   m_ptoolbar = CreateNewToolbar();
-  if (m_ptoolbar) m_ptoolbar->SetBackgroundColour(GetGlobalColor("GREY3"));
+  if (m_ptoolbar) m_ptoolbar->SetBackgroundColour(GetGlobalColor("UICHR"));
   m_cs = (ColorScheme)-1;
 
   m_style = g_StyleManager->GetCurrentStyle();
@@ -361,7 +361,8 @@ void ocpnFloatingToolbarDialog::SetColorScheme(ColorScheme cs) {
   wxColour back_color = GetGlobalColor(m_backcolorString);
 
   if (m_ptoolbar) {
-    m_ptoolbar->SetToggledBackgroundColour(GetGlobalColor("GREY1"));
+    m_ptoolbar->SetBackgroundColour(back_color);
+    m_ptoolbar->SetToggledBackgroundColour(GetGlobalColor("UICHA"));
     m_ptoolbar->SetColorScheme(cs);
   }
 }
@@ -566,7 +567,7 @@ void ocpnFloatingToolbarDialog::DrawGL(ocpnDC &gldc, double displayScale) {
 #ifdef ocpnUSE_GL
   if (!m_ptoolbar) return;
 
-  wxColour backColor = GetGlobalColor("GREY3");
+  wxColour backColor = GetGlobalColor("UICHR");
   gldc.SetBrush(wxBrush(backColor));
   gldc.SetPen(wxPen(backColor));
 
@@ -704,7 +705,7 @@ ocpnToolBarSimple *ocpnFloatingToolbarDialog::CreateNewToolbar() {
 
   // m_ptoolbar->SetBackgroundColour(GetGlobalColor("GREY2"));
   // m_ptoolbar->ClearBackground();
-  m_ptoolbar->SetToggledBackgroundColour(GetGlobalColor("GREY1"));
+  m_ptoolbar->SetToggledBackgroundColour(GetGlobalColor("UICHA"));
   m_ptoolbar->SetColorScheme(m_cs);
   m_ptoolbar->EnableRolloverBitmaps(GetEnableRolloverBitmaps());
 
@@ -1047,7 +1048,7 @@ void ocpnToolBarSimple::SetColorScheme(ColorScheme cs) {
 #ifndef __ANDROID__
   TooltipManager::Get().SetColorScheme(cs);
 #endif
-  m_toolOutlineColour = GetGlobalColor("UIBDR");
+  m_toolOutlineColour = GetGlobalColor("UICHB");
 
   m_currentColorScheme = cs;
 }
@@ -1619,7 +1620,7 @@ void ocpnToolBarSimple::DrawTool(wxDC &dc, wxToolBarToolBase *toolBase) {
   if ((tool->last_rect.width &&
        (tool->last_rect.x != drawAt.x || tool->last_rect.y != drawAt.y)) ||
       bNeedClear) {
-    wxBrush bb(GetGlobalColor("GREY3"));
+    wxBrush bb(GetGlobalColor("UICHR"));
     dc.SetBrush(bb);
     dc.SetPen(*wxTRANSPARENT_PEN);
     dc.DrawRectangle(tool->last_rect.x, tool->last_rect.y,

@@ -656,9 +656,7 @@ void MUITextButton::SetText(const wxString& text) {
 
 void MUITextButton::SetColorScheme(ColorScheme cs) {
   if (m_cs != cs) {
-    // wxColour backColor = GetGlobalColor("GREY3");
-    // SetBackgroundColour(backColor);
-
+    m_backgrounColor = GetGlobalColor("UICHR");
     m_cs = cs;
   }
   BuildBitmap();
@@ -695,7 +693,7 @@ void MUITextButton::BuildBitmap() {
   }
 
   RenderStringToBuffer(image_data, t, wbox, hbox, baseline,
-                       GetGlobalColor("CHWHT"), m_backgrounColor);
+                       GetGlobalColor("UICHT"), m_backgrounColor);
 
   wxImage fimage = wxImage(wbox, hbox, image_data);
   wxSize clip_size = wxSize(wbox, baseline + 2);
@@ -752,7 +750,7 @@ void MUIBar::Init() {
   m_canvasOptions = NULL;
   m_canvasOptionsAnimationTimer.SetOwner(this,
                                          CANVAS_OPTIONS_ANIMATION_TIMER_1);
-  m_backcolor = GetGlobalColor("GREY3");
+  m_backcolor = GetGlobalColor("UICHR");  // overlay chrome token
   m_capture_size_y = 0;
 
   m_COTopOffset = 60;  //  TODO should be below GPS/Compass
@@ -777,6 +775,7 @@ void MUIBar::SetColorScheme(ColorScheme cs) {
 
     if (m_scaleButton) m_scaleButton->SetColorScheme(cs);
 
+    m_backcolor = GetGlobalColor("UICHR");  // was set once, never updated
     m_cs = cs;
     InvalidateBitmap();
   }

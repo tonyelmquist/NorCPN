@@ -18,6 +18,13 @@ static const char *const usercolors[] = {
     // Table:DAY - Bright daylight color scheme (full visibility mode)
     //======================================================================
     "Table:DAY",
+    // NorCPN overlay chrome (toolbar, zoom bar, compass, console)
+    "UICHR;  15; 27; 45;",
+    "UICHT; 236;241;247;",
+    "UICHM; 143;160;181;",
+    "UICHA;  30; 90;168;",
+    "UICHB;  45; 60; 82;",
+   
     "BMLND; 170;175; 80;",  // World basemap land (shapefile)
    
     // NorCPN semantic UI tokens (see ui_theme.h)
@@ -131,6 +138,13 @@ static const char *const usercolors[] = {
     // Colors defined above are automatically dimmed for dusk visibility
     //======================================================================
     "Table:DUSK",
+    // NorCPN overlay chrome (toolbar, zoom bar, compass, console)
+    "UICHR;  22; 26; 32;",
+    "UICHT; 170;178;188;",
+    "UICHM; 108;116;126;",
+    "UICHA;  44; 72;110;",
+    "UICHB;  40; 46; 54;",
+   
     "BMLND;  70; 72; 33;",  // World basemap land (shapefile)
    
     // NorCPN semantic UI tokens (see ui_theme.h)
@@ -193,6 +207,13 @@ static const char *const usercolors[] = {
     // Colors are further dimmed and shifted toward red spectrum
     //======================================================================
     "Table:NIGHT",
+    // NorCPN overlay chrome (toolbar, zoom bar, compass, console)
+    "UICHR;  10;  3;  2;",
+    "UICHT; 175; 52; 36;",
+    "UICHM; 105; 30; 20;",
+    "UICHA;  70; 18; 12;",
+    "UICHB;  34; 10;  7;",
+   
     "BMLND;  28; 20;  8;",  // World basemap land (shapefile)
    
     // NorCPN semantic UI tokens (see ui_theme.h)

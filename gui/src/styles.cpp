@@ -576,8 +576,7 @@ wxBitmap Style::SetBitmapBrightness(wxBitmap& bitmap, ColorScheme cs) {
       break;
     }
     case GLOBAL_COLOR_SCHEME_NIGHT: {
-      dimLevel = 0.5;
-      break;
+      return TintBitmapForNight(bitmap);
     }
     default: {
       return bitmap;
@@ -585,6 +584,35 @@ wxBitmap Style::SetBitmapBrightness(wxBitmap& bitmap, ColorScheme cs) {
   }
 
   return SetBitmapBrightnessAbs(bitmap, dimLevel);
+}
+
+// Night: icons become dim red monochrome, keeping their shading, so the
+// toolbar no longer emits white/grey light on a dark-adapted bridge.
+wxBitmap Style::TintBitmapForNight(wxBitmap& bitmap) {
+  wxImage image = bitmap.ConvertToImage();
+  const wxColour tint = GetGlobalColor("UICHT");
+  for (int iy = 0; iy < image.GetHeight(); iy++) {
+    for (int ix = 0; ix < image.GetWidth(); ix++) {
+      if (image.IsTransparent(ix, iy, 30)) continue;
+      wxImage::RGBValue rgb(image.GetRed(ix, iy), image.GetGreen(ix, iy),
+                            image.GetBlue(ix, iy));
+      double v = wxImage::RGBtoHSV(rgb).value;
+      image.SetRGB(ix, iy, tint.Red() * v, tint.Green() * v, tint.Blue() * v);
+    }
+  }
+  return wxBitmap(image);
+}
+
+// Tool backgrounds are solid overlay-chrome colour (token UICHR / UICHA)
+// instead of the grey cut from the style's sprite sheet, so the toolbar
+// matches the other overlays in every colour scheme.
+static wxBitmap SolidBitmap(wxSize size, const wxColour& colour) {
+  wxBitmap bm(size.x > 0 ? size.x : 1, size.y > 0 ? size.y : 1);
+  wxMemoryDC mdc(bm);
+  mdc.SetBackground(wxBrush(colour));
+  mdc.Clear();
+  mdc.SelectObject(wxNullBitmap);
+  return bm;
 }
 
 wxBitmap Style::SetBitmapBrightnessAbs(wxBitmap& bitmap, double level) {
@@ -609,17 +637,11 @@ wxBitmap Style::SetBitmapBrightnessAbs(wxBitmap& bitmap, double level) {
 }
 
 wxBitmap Style::GetNormalBG() {
-  wxSize size = toolSize[currentOrientation];
-  return graphics->GetSubBitmap(wxRect(normalBGlocation[currentOrientation].x,
-                                       normalBGlocation[currentOrientation].y,
-                                       size.x, size.y));
+  return SolidBitmap(toolSize[currentOrientation], GetGlobalColor("UICHR"));
 }
 
 wxBitmap Style::GetActiveBG() {
-  return graphics->GetSubBitmap(wxRect(activeBGlocation[currentOrientation].x,
-                                       activeBGlocation[currentOrientation].y,
-                                       toolSize[currentOrientation].x,
-                                       toolSize[currentOrientation].y));
+  return SolidBitmap(toolSize[currentOrientation], GetGlobalColor("UICHA"));
 }
 
 wxBitmap Style::GetToggledBG() {
@@ -627,8 +649,7 @@ wxBitmap Style::GetToggledBG() {
   if (toggledBGSize[currentOrientation].x) {
     size = toggledBGSize[currentOrientation];
   }
-  return graphics->GetSubBitmap(
-      wxRect(toggledBGlocation[currentOrientation], size));
+  return SolidBitmap(size, GetGlobalColor("UICHA"));
 }
 
 wxBitmap Style::GetToolbarStart() {

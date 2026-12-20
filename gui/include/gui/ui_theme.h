@@ -49,7 +49,16 @@ enum class Color {
   Warning,        ///< Cautions
   Safe,           ///< OK / connected / safe states (not "Success": an X11 macro)
   Highlight,      ///< Search-match and attention highlight background
-  Selection       ///< Subtle selected-row background
+  Selection,      ///< Subtle selected-row background
+
+  // Overlay "chrome": everything drawn over the chart (toolbar, zoom and
+  // scale bar, compass, chart bar, navigation console). Dark in every
+  // scheme so existing light icons stay legible; red-shifted at night.
+  Chrome,        ///< Overlay background
+  ChromeText,    ///< Overlay primary text (instrument values)
+  ChromeMuted,   ///< Overlay labels and secondary text
+  ChromeActive,  ///< Toggled / active tool background
+  ChromeBorder   ///< Overlay outlines
 };
 
 /** Colour for \a role in the current colour scheme. */

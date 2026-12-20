@@ -138,8 +138,8 @@ ConsoleCanvasWin::~ConsoleCanvasWin() { delete pCDI; }
 
 void ConsoleCanvasWin::SetColorScheme(ColorScheme cs) {
   pbackBrush = wxTheBrushList->FindOrCreateBrush(
-      GetGlobalColor("DILG1" /*UIBDR*/), wxBRUSHSTYLE_SOLID);
-  SetBackgroundColour(GetGlobalColor("DILG1" /*"UIBDR"*/));
+      GetGlobalColor("UICHR"), wxBRUSHSTYLE_SOLID);
+  SetBackgroundColour(GetGlobalColor("UICHR"));
 
   if (g_bShowRouteTotal)
     pThisLegText->SetLabel(_("Route"));
@@ -148,7 +148,7 @@ void ConsoleCanvasWin::SetColorScheme(ColorScheme cs) {
 
   //  Also apply color scheme to all known children
 
-  pThisLegText->SetBackgroundColour(GetGlobalColor("DILG1" /*"UIBDR"*/));
+  pThisLegText->SetBackgroundColour(GetGlobalColor("UICHR"));
 
   pXTE->SetColorScheme(cs);
   pBRG->SetColorScheme(cs);
@@ -537,8 +537,8 @@ ConsoleCanvasFrame::~ConsoleCanvasFrame() { delete pCDI; }
 
 void ConsoleCanvasFrame::SetColorScheme(ColorScheme cs) {
   pbackBrush = wxTheBrushList->FindOrCreateBrush(
-      GetGlobalColor("DILG1" /*UIBDR*/), wxBRUSHSTYLE_SOLID);
-  SetBackgroundColour(GetGlobalColor("DILG1" /*"UIBDR"*/));
+      GetGlobalColor("UICHR"), wxBRUSHSTYLE_SOLID);
+  SetBackgroundColour(GetGlobalColor("UICHR"));
 
   if (g_bShowRouteTotal)
     pThisLegText->SetLabel(_("Route"));
@@ -547,7 +547,7 @@ void ConsoleCanvasFrame::SetColorScheme(ColorScheme cs) {
 
   //  Also apply color scheme to all known children
 
-  pThisLegText->SetBackgroundColour(GetGlobalColor("DILG1" /*"UIBDR"*/));
+  pThisLegText->SetBackgroundColour(GetGlobalColor("UICHR"));
 
   pXTE->SetColorScheme(cs);
   pBRG->SetColorScheme(cs);
@@ -953,7 +953,7 @@ void AnnunText::CalculateMinSize() {
 
 void AnnunText::SetColorScheme(ColorScheme cs) {
   ocpnStyle::Style* style = g_StyleManager->GetCurrentStyle();
-  m_backBrush = *wxTheBrushList->FindOrCreateBrush(GetGlobalColor("UBLCK"),
+  m_backBrush = *wxTheBrushList->FindOrCreateBrush(GetGlobalColor("UICHR"),
                                                    wxBRUSHSTYLE_SOLID);
 
   m_default_text_color = style->consoleFontColor;
@@ -973,6 +973,14 @@ void AnnunText::RefreshFonts() {
 
   m_legend_color = FontMgr::Get().GetFontColor(_("Console Legend"));
   m_val_color = FontMgr::Get().GetFontColor(_("Console Value"));
+  // The stock console colour is pure bright green in every scheme, which
+  // ruins night vision. Unless the user picked their own colour, follow the
+  // overlay chrome tokens: muted labels, bright values, red at night.
+  FontMgr& fm = FontMgr::Get();
+  if (m_legend_color == fm.GetDefaultFontColor(_("Console Legend")))
+    m_legend_color = GetGlobalColor("UICHM");
+  if (m_val_color == fm.GetDefaultFontColor(_("Console Value")))
+    m_val_color = GetGlobalColor("UICHT");
 
   CalculateMinSize();
 

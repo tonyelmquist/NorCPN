@@ -71,6 +71,16 @@ const char* TableName(Color role) {
       return "UIHLT";
     case Color::Selection:
       return "UISEL";
+    case Color::Chrome:
+      return "UICHR";
+    case Color::ChromeText:
+      return "UICHT";
+    case Color::ChromeMuted:
+      return "UICHM";
+    case Color::ChromeActive:
+      return "UICHA";
+    case Color::ChromeBorder:
+      return "UICHB";
   }
   return "UITXT";
 }
