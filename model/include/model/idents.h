@@ -145,6 +145,7 @@ enum {
   ID_CMD_CLOSE_ALL_DIALOGS,
 
   ID_MENU_SHOW_NAVOBJECTS,
+  ID_MENU_COMMAND_PALETTE,
 };
 
 //      A global definition for window, timer and other ID's as needed.

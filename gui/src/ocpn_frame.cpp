@@ -100,6 +100,7 @@
 #include "ais_info_gui.h"
 #include "about_frame_impl.h"
 #include "about.h"
+#include "command_palette.h"
 #include "ais.h"
 #include "ais_info_gui.h"
 #include "ais_target_alert_dlg.h"
@@ -2389,6 +2390,11 @@ void MyFrame::OnToolLeftClick(wxCommandEvent &event) {
       DoChartUpdate();
       break;
 
+    case ID_MENU_COMMAND_PALETTE: {
+      CommandPalette::Show(this, this);
+      break;
+    }
+
     case ID_MENU_ZOOM_IN: {
       if (GetFocusCanvas()) {
         GetFocusCanvas()->ZoomCanvas(g_plus_minus_zoom_factor, false);
@@ -3685,6 +3691,8 @@ void MyFrame::RegisterGlobalMenuItems() {
 #endif
 
   view_menu->AppendSeparator();
+  view_menu->Append(ID_MENU_COMMAND_PALETTE,
+                    _menuText(_("Command Palette..."), "Ctrl-K"));
 #ifndef __WXOSX__
   view_menu->Append(ID_MENU_UI_FULLSCREEN,
                     _menuText(_("Toggle Full Screen"), "F11"));
@@ -3735,6 +3743,8 @@ void MyFrame::RegisterGlobalMenuItems() {
                      _menuText(_("Drop Mark at Boat"), "Ctrl-O"));
   tools_menu->Append(ID_MENU_MARK_CURSOR,
                      _menuText(_("Drop Mark at Cursor"), "Ctrl-M"));
+  tools_menu->AppendSeparator();
+  tools_menu->Append(ID_PRINT, _("Print Chart..."));
   tools_menu->AppendSeparator();
 #ifdef __WXOSX__
   tools_menu->Append(
@@ -6910,15 +6920,8 @@ ocpnToolBarSimple *MyFrame::CreateMasterToolbar() {
   //  the colorscheme
   //}
 
-  tic = new ToolbarItemContainer(
-      ID_PRINT, style->GetToolIcon("MUI_print", TOOLICON_NORMAL), wxITEM_NORMAL,
-      _("Print Chart"), "MUI_print");
-  g_MainToolbar->AddToolItem(tic);
-
-  tic = new ToolbarItemContainer(
-      ID_ABOUT, style->GetToolIcon("MUI_help", TOOLICON_NORMAL), wxITEM_NORMAL,
-      _("About OpenCPN"), "MUI_help");
-  g_MainToolbar->AddToolItem(tic);
+  // UI refresh: Print and About are rarely used, so they live in the menus
+  // and the command palette (Ctrl-K) instead of taking toolbar space.
 
   //      Add any PlugIn toolbar tools that request default positioning
   AddDefaultPositionPlugInTools();
@@ -6927,6 +6930,7 @@ ocpnToolBarSimple *MyFrame::CreateMasterToolbar() {
   tic = new ToolbarItemContainer(
       ID_MOB, style->GetToolIcon("mob_btn", TOOLICON_NORMAL), wxITEM_NORMAL,
       wxString(_("Drop MOB Marker")) << _(" (Ctrl-Space)"), "mob_btn");
+  tic->m_bRequired = true;  // safety-critical: never hideable
   g_MainToolbar->AddToolItem(tic);
 
   // Build the toolbar

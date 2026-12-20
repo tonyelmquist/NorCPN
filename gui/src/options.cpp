@@ -114,6 +114,7 @@
 #include "navutil.h"
 #include "ocpn_platform.h"
 #include "options.h"
+#include "settings_search.h"
 #include "s52plib.h"
 #include "s52utils.h"
 #include "s57_load.h"
@@ -6059,7 +6060,14 @@ void options::CreateControls() {
   CreateListbookIcons();
 
   m_pListbook->SetImageList(m_topImgList);
+
+  // UI refresh: search across all pages. The results list takes the book's
+  // place in the sizer while a search is active.
+  m_searchBar = new SettingsSearchBar(itemDialog1, m_pListbook);
+  itemBoxSizer2->Add(m_searchBar, 0, wxEXPAND);
   itemBoxSizer2->Add(m_pListbook, 1, wxALL | wxEXPAND, border_size);
+  itemBoxSizer2->Add(m_searchBar->GetResultsWindow(), 1, wxALL | wxEXPAND,
+                     border_size);
 
   m_OK_Cancel_Apply_buttons = new wxBoxSizer(wxHORIZONTAL);
   itemBoxSizer2->Add(m_OK_Cancel_Apply_buttons, 0, wxALIGN_RIGHT | wxALL,

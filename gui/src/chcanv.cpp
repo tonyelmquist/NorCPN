@@ -3160,6 +3160,14 @@ void ChartCanvas::OnKeyDown(wxKeyEvent &event) {
 
           break;
 
+        case 11:  // Ctrl K - command palette (menu accelerator handles it
+                  // when the menu bar is shown)
+          if (!g_bShowMenuBar) {
+            wxCommandEvent ev(wxEVT_MENU, ID_MENU_COMMAND_PALETTE);
+            wxPostEvent(parent_frame, ev);
+          }
+          break;
+
         case 2:  // Ctrl B
           if (g_bShowMenuBar == false) top_frame::Get()->ToggleChartBar(this);
           break;

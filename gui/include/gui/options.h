@@ -247,6 +247,7 @@ enum {
 WX_DEFINE_ARRAY_PTR(wxGenericDirCtrl *, ArrayOfDirCtrls);
 
 class options;              // forward
+class SettingsSearchBar;
 extern options *g_options;  ///< Global instance
 
 class MyConfig;              // circular
@@ -412,6 +413,7 @@ public:
   wxPoint lastWindowPos;
   wxSize lastWindowSize;
   wxButton *m_ApplyButton, *m_OKButton, *m_CancelButton;
+  SettingsSearchBar *m_searchBar = nullptr;
 
   ChartGroupArray *m_pGroupArray;
   int m_groups_changed;

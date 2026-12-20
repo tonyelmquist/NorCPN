@@ -1,0 +1,29 @@
+#!/bin/bash
+# Run the Linux (Pi-equivalent) build on a virtual display and take
+# screenshots. Usage, inside the container with the source at /src:
+#   run-shot.sh <out-dir> [xdotool steps...]
+# Each step is "key:<keys>", "type:<text>", "click:<x>,<y>", "sleep:<sec>"
+# or "shot:<name>" (saves <out-dir>/<name>.png).
+set -e
+out="$1"; shift
+mkdir -p "$out"
+(cd /src/build-pi && make install >/dev/null 2>&1)
+
+export DISPLAY=:99
+Xvfb :99 -screen 0 1440x900x24 >/dev/null 2>&1 &
+sleep 1
+fluxbox >/dev/null 2>&1 &
+sleep 1
+opencpn > "$out/opencpn.log" 2>&1 &
+sleep 20
+
+for step in "$@"; do
+  case "$step" in
+    key:*)   xdotool key --clearmodifiers ${step#key:} ;;
+    type:*)  xdotool type --delay 60 "${step#type:}" ;;
+    click:*) xy=${step#click:}; xdotool mousemove ${xy%,*} ${xy#*,} click 1 ;;
+    sleep:*) sleep ${step#sleep:} ;;
+    shot:*)  import -window root "$out/${step#shot:}.png" ;;
+  esac
+  sleep 1
+done
