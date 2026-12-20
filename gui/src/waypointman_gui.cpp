@@ -491,8 +491,10 @@ void WayPointmanGui::ReloadAllIcons(double displayDPmm) {
       dim_image = m_waypoint_man.CreateDimImage(pmi->iconImage, .50);
       pmi->iconImage = dim_image;
     } else if (m_waypoint_man.m_cs == GLOBAL_COLOR_SCHEME_NIGHT) {
-      dim_image = m_waypoint_man.CreateDimImage(pmi->iconImage, .20);
-      pmi->iconImage = dim_image;
+      // NorCPN: red monochrome rather than dimmed blue/green/yellow.
+      wxBitmap bm(pmi->iconImage);
+      pmi->iconImage =
+          ocpnStyle::Style::TintBitmapForNight(bm).ConvertToImage();
     }
   }
   ReloadRoutepointIcons();

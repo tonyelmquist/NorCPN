@@ -39,6 +39,7 @@
 #include "gl_chart_canvas.h"
 #include "navutil.h"
 #include "track_gui.h"
+#include "ui_theme.h"
 #include "user_colors.h"
 
 extern ocpnGLOptions g_GLOptions;  // FIXME (leamas) Fix GL dependency mess
@@ -180,6 +181,7 @@ void TrackGui::Draw(ChartCanvas *cc, ocpnDC &dc, ViewPort &VP,
       }
     }
   }
+  col = ui_theme::NightTint(col);  // incl. the user's track line colour
 
   double radius = 0.;
   if (g_bHighliteTracks) {

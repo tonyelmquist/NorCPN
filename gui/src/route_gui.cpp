@@ -49,6 +49,7 @@
 #include "navutil.h"
 #include "ocpn_gl_options.h"
 #include "route_gui.h"
+#include "ui_theme.h"
 #include "route_point_gui.h"
 
 // In ocpn_frame FIXME (leamas) find new home
@@ -127,6 +128,7 @@ void RouteGui::Draw(ocpnDC &dc, ChartCanvas *canvas, const LLBBox &box) {
           break;
         }
       }
+      col = ui_theme::NightTint(col);
     }
     dc.SetPen(*wxThePenList->FindOrCreatePen(col, width, style));
     dc.SetBrush(*wxTheBrushList->FindOrCreateBrush(col, wxBRUSHSTYLE_SOLID));
@@ -438,6 +440,7 @@ void RouteGui::DrawGLRouteLines(ViewPort &vp, ChartCanvas *canvas, ocpnDC &dc) {
           break;
         }
       }
+      col = ui_theme::NightTint(col);
     }
   }
 

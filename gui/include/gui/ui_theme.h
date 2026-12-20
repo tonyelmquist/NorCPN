@@ -84,6 +84,13 @@ void ApplyPlatformScheme(ColorScheme cs);
  */
 void Apply(wxWindow* root);
 
+/**
+ * At night, map any colour to the night red, keeping its relative
+ * brightness, so user-chosen route/track colours do not glow green or blue
+ * on a dark-adapted bridge. Unchanged in other schemes.
+ */
+wxColour NightTint(const wxColour& c);
+
 }  // namespace ui_theme
 
 #endif  // UI_THEME_H_

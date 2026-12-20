@@ -909,31 +909,37 @@ void Routeman::SetColorScheme(ColorScheme cs, double displayDPmm) {
     track_scaled_line_width = wxMax(tsline_width, 2);
   }
 
+  // NorCPN: at night the S-52 route colours stay blue/orange, which spoils
+  // night vision. Use the red UI tokens instead (UICHT text red, UIONA
+  // brighter red for selection, UIDNG for the active route, UIWRN amber-red
+  // for tracks).
+  const bool night = cs == GLOBAL_COLOR_SCHEME_NIGHT;
+  auto col = [&](const char* day, const char* nite) {
+    return m_route_dlg_ctx.get_global_colour(night ? nite : day);
+  };
+  wxColour point_col = night ? col("UICHT", "UICHT") : wxColour(0, 0, 255);
+
   m_pActiveRoutePointPen = wxThePenList->FindOrCreatePen(
-      wxColour(0, 0, 255), scaled_line_width, wxPENSTYLE_SOLID);
+      point_col, scaled_line_width, wxPENSTYLE_SOLID);
   m_pRoutePointPen = wxThePenList->FindOrCreatePen(
-      wxColour(0, 0, 255), scaled_line_width, wxPENSTYLE_SOLID);
+      point_col, scaled_line_width, wxPENSTYLE_SOLID);
 
   //    Or in something like S-52 compliance
 
-  m_pRoutePen =
-      wxThePenList->FindOrCreatePen(m_route_dlg_ctx.get_global_colour("UINFB"),
-                                    scaled_line_width, wxPENSTYLE_SOLID);
-  m_pSelectedRoutePen =
-      wxThePenList->FindOrCreatePen(m_route_dlg_ctx.get_global_colour("UINFO"),
-                                    scaled_line_width, wxPENSTYLE_SOLID);
-  m_pActiveRoutePen =
-      wxThePenList->FindOrCreatePen(m_route_dlg_ctx.get_global_colour("UARTE"),
-                                    scaled_line_width, wxPENSTYLE_SOLID);
-  m_pTrackPen =
-      wxThePenList->FindOrCreatePen(m_route_dlg_ctx.get_global_colour("CHMGD"),
-                                    track_scaled_line_width, wxPENSTYLE_SOLID);
-  m_pRouteBrush = wxTheBrushList->FindOrCreateBrush(
-      m_route_dlg_ctx.get_global_colour("UINFB"), wxBRUSHSTYLE_SOLID);
+  m_pRoutePen = wxThePenList->FindOrCreatePen(
+      col("UINFB", "UICHT"), scaled_line_width, wxPENSTYLE_SOLID);
+  m_pSelectedRoutePen = wxThePenList->FindOrCreatePen(
+      col("UINFO", "UIONA"), scaled_line_width, wxPENSTYLE_SOLID);
+  m_pActiveRoutePen = wxThePenList->FindOrCreatePen(
+      col("UARTE", "UIDNG"), scaled_line_width, wxPENSTYLE_SOLID);
+  m_pTrackPen = wxThePenList->FindOrCreatePen(
+      col("CHMGD", "UIWRN"), track_scaled_line_width, wxPENSTYLE_SOLID);
+  m_pRouteBrush = wxTheBrushList->FindOrCreateBrush(col("UINFB", "UICHT"),
+                                                    wxBRUSHSTYLE_SOLID);
   m_pSelectedRouteBrush = wxTheBrushList->FindOrCreateBrush(
-      m_route_dlg_ctx.get_global_colour("UINFO"), wxBRUSHSTYLE_SOLID);
+      col("UINFO", "UIONA"), wxBRUSHSTYLE_SOLID);
   m_pActiveRouteBrush = wxTheBrushList->FindOrCreateBrush(
-      m_route_dlg_ctx.get_global_colour("PLRTE"), wxBRUSHSTYLE_SOLID);
+      col("PLRTE", "UIDNG"), wxBRUSHSTYLE_SOLID);
 }
 
 wxString Routeman::GetRouteReverseMessage() {

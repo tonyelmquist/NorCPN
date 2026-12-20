@@ -111,6 +111,14 @@ void ApplyRecursive(wxWindow* win) {
 
 wxColour Get(Color role) { return GetGlobalColor(TableName(role)); }
 
+wxColour NightTint(const wxColour& c) {
+  if (!IsNight() || !c.IsOk()) return c;
+  double lum = (0.30 * c.Red() + 0.59 * c.Green() + 0.11 * c.Blue()) / 255.0;
+  double f = 0.45 + 0.55 * lum;
+  wxColour t = Get(Color::ChromeText);
+  return wxColour(t.Red() * f, t.Green() * f, t.Blue() * f, c.Alpha());
+}
+
 bool IsDark() {
   ColorScheme cs = user_colors::GetColorScheme();
   return cs == GLOBAL_COLOR_SCHEME_DUSK || cs == GLOBAL_COLOR_SCHEME_NIGHT ||
