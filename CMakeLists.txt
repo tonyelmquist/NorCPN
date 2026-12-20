@@ -848,6 +848,7 @@ set(GUI_HDRS
     ${GUI_HDR_DIR}/hotkeys_dlg.h
     ${GUI_HDR_DIR}/command_palette.h
     ${GUI_HDR_DIR}/settings_search.h
+    ${GUI_HDR_DIR}/ui_theme.h
     ${GUI_HDR_DIR}/idx_entry.h
     ${GUI_HDR_DIR}/ienc_toolbar.h
     ${GUI_HDR_DIR}/kml.h
@@ -978,6 +979,7 @@ set(GUI_SRC
     ${GUI_SRC_DIR}/hotkeys_dlg.cpp
     ${GUI_SRC_DIR}/command_palette.cpp
     ${GUI_SRC_DIR}/settings_search.cpp
+    ${GUI_SRC_DIR}/ui_theme.cpp
     ${GUI_SRC_DIR}/idx_entry.cpp
     ${GUI_SRC_DIR}/ienc_toolbar.cpp
     ${GUI_SRC_DIR}/kml.cpp

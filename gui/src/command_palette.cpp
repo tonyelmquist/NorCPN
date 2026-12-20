@@ -35,9 +35,9 @@
 
 #include "model/idents.h"
 #include "hotkeys_dlg.h"
-#include "navutil.h"
 #include "pluginmanager.h"
 #include "top_frame.h"
+#include "ui_theme.h"
 
 namespace {
 
@@ -185,7 +185,8 @@ public:
       : wxVListBox(parent, wxID_ANY, wxDefaultPosition, wxDefaultSize,
                    wxBORDER_NONE),
         m_items(items) {
-    SetBackgroundColour(wxSystemSettings::GetColour(wxSYS_COLOUR_LISTBOX));
+    SetBackgroundColour(ui_theme::Get(ui_theme::Color::SurfaceRaised));
+    SetSelectionBackground(ui_theme::Get(ui_theme::Color::Accent));
   }
 
 protected:
@@ -197,9 +198,9 @@ protected:
     if (n >= m_items.size()) return;
     const PaletteCommand* c = m_items[n];
     bool sel = IsSelected(n);
-    wxColour fg = wxSystemSettings::GetColour(
-        sel ? wxSYS_COLOUR_HIGHLIGHTTEXT : wxSYS_COLOUR_LISTBOXTEXT);
-    wxColour dim = sel ? fg : wxSystemSettings::GetColour(wxSYS_COLOUR_GRAYTEXT);
+    using ui_theme::Color;
+    wxColour fg = ui_theme::Get(sel ? Color::OnAccent : Color::Text);
+    wxColour dim = ui_theme::Get(sel ? Color::OnAccent : Color::TextMuted);
     int pad = GetCharWidth() * 2;
     int cy = rect.y + rect.height / 2;
 
@@ -302,12 +303,11 @@ CommandPalette::CommandPalette(wxWindow* parent,
 
   auto* hint = new wxStaticText(
       this, wxID_ANY, _("↑↓ to choose · Enter to run · Esc to close"));
-  hint->SetForegroundColour(
-      wxSystemSettings::GetColour(wxSYS_COLOUR_GRAYTEXT));
   box->Add(hint, wxSizerFlags().Border(wxALL, cw));
 
   SetSizerAndFit(box);
-  DimeControl(this);
+  ui_theme::Apply(this);  // follows day / dusk / night
+  hint->SetForegroundColour(ui_theme::Get(ui_theme::Color::TextMuted));
 
   m_search->Bind(wxEVT_TEXT, &CommandPalette::OnText, this);
   m_search->Bind(wxEVT_TEXT_ENTER, [this](wxCommandEvent&) { RunSelected(); });
@@ -332,8 +332,13 @@ void CommandPalette::Filter() {
   }
   std::stable_sort(scored.begin(), scored.end(),
                    [](const auto& a, const auto& b) { return a.first > b.first; });
+  // When some command matches by word, drop scattered-letter matches: they
+  // are noise ("night" should not offer "Toggle ENC lights").
+  const int kWordMatch = 600;
+  bool have_word = !scored.empty() && scored.front().first > kWordMatch;
   m_shown.clear();
-  for (const auto& s : scored) m_shown.push_back(s.second);
+  for (const auto& s : scored)
+    if (!have_word || s.first > kWordMatch) m_shown.push_back(s.second);
 
   m_list->SetItemCount(m_shown.size());
   m_list->SetSelection(m_shown.empty() ? wxNOT_FOUND : 0);

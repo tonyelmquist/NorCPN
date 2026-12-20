@@ -95,6 +95,7 @@
 #include "font_mgr.h"
 #include "layer.h"
 #include "navutil.h"
+#include "ui_theme.h"
 #include "nmea0183.h"
 #include "ocpndc.h"
 #include "ocpn_plugin.h"
@@ -3155,6 +3156,8 @@ void AlphaBlending(ocpnDC &dc, int x, int y, int size_x, int size_y,
 }
 
 void DimeControl(wxWindow *ctrl) {
+  if (NULL == ctrl) return;
+  const bool dark = ui_theme::IsDark();
 #ifdef __WXOSX__
   // On macOS 10.14+, we use the native colours in both light mode and dark
   // mode, and do not need to do anything else. Dark mode is toggled at the
@@ -3166,27 +3169,29 @@ void DimeControl(wxWindow *ctrl) {
 #elif defined(__WXQT__)
   return;  // this is seriously broken on wxqt
 #elif defined(__WXGTK__)
-  return;  // trust the native Dark/Light setting
+  // Day: native GTK look. Dusk and night: the theme's dark variant is
+  // selected by ui_theme::ApplyPlatformScheme(), but GTK dark themes are
+  // grey-on-white-ish, far too bright for a dark-adapted eye, so colour the
+  // dialog from the tokens as on other platforms.
+  if (!dark) return;
 #endif
 
-  if (wxSystemSettings::GetColour(wxSystemColour::wxSYS_COLOUR_WINDOW).Red() <
-      128) {
+  if (!dark &&
+      wxSystemSettings::GetColour(wxSystemColour::wxSYS_COLOUR_WINDOW).Red() <
+          128) {
     // Dark system color themes usually do better job than we do on diming UI
-    // controls, do not fight with them
+    // controls in daylight, do not fight with them
     return;
   }
 
-  if (NULL == ctrl) return;
-
-  wxColour col, window_back_color, gridline, uitext, udkrd, ctrl_back_color,
-      text_color;
-  col = GetGlobalColor("DILG0");                // Dialog Background white
-  window_back_color = GetGlobalColor("DILG1");  // Dialog Background
-  ctrl_back_color = GetGlobalColor("DILG1");    // Control Background
-  text_color = GetGlobalColor("DILG3");         // Text
-  uitext = GetGlobalColor("UITX1");             // Menu Text, derived from UINFF
-  udkrd = GetGlobalColor("UDKRD");
-  gridline = GetGlobalColor("GREY2");
+  using ui_theme::Color;
+  wxColour col = ui_theme::Get(Color::SurfaceRaised);  // lists, text fields
+  wxColour window_back_color = ui_theme::Get(Color::Surface);
+  wxColour ctrl_back_color = ui_theme::Get(Color::SurfaceRaised);
+  wxColour text_color = ui_theme::Get(Color::Text);
+  wxColour uitext = ui_theme::Get(Color::Text);
+  wxColour udkrd = ui_theme::Get(Color::Danger);
+  wxColour gridline = ui_theme::Get(Color::Border);
 
   DimeControl(ctrl, col, window_back_color, ctrl_back_color, text_color, uitext,
               udkrd, gridline);
@@ -3239,6 +3244,9 @@ void DimeControl(wxWindow *ctrl, wxColour col, wxColour window_back_color,
         dynamic_cast<wxTextCtrl *>(win) ||
         dynamic_cast<wxTimePickerCtrl *>(win)) {
       win->SetBackgroundColour(col);
+      // wx caches GTK system colours; after a runtime switch to the dark
+      // variant the default text stays dark, so set it explicitly.
+      if (darkMode) win->SetForegroundColour(uitext);
     } else if (dynamic_cast<wxStaticText *>(win) ||
                dynamic_cast<wxCheckBox *>(win) ||
                dynamic_cast<wxRadioButton *>(win)) {

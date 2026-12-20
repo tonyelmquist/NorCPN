@@ -42,6 +42,7 @@
 #include <wx/vlbox.h>
 
 #include "command_palette.h"
+#include "ui_theme.h"
 
 namespace {
 
@@ -71,6 +72,11 @@ public:
                    const std::vector<const SettingsSearchEntry*>& items)
       : wxVListBox(parent, wxID_ANY), m_items(items) {}
 
+  void ApplyTheme() {
+    SetBackgroundColour(ui_theme::Get(ui_theme::Color::SurfaceRaised));
+    SetSelectionBackground(ui_theme::Get(ui_theme::Color::Accent));
+  }
+
 protected:
   wxCoord OnMeasureItem(size_t) const override {
     return GetCharHeight() * 3;
@@ -80,10 +86,9 @@ protected:
     if (n >= m_items.size()) return;
     const SettingsSearchEntry* e = m_items[n];
     bool sel = IsSelected(n);
-    wxColour fg = wxSystemSettings::GetColour(
-        sel ? wxSYS_COLOUR_HIGHLIGHTTEXT : wxSYS_COLOUR_LISTBOXTEXT);
-    wxColour dim =
-        sel ? fg : wxSystemSettings::GetColour(wxSYS_COLOUR_GRAYTEXT);
+    using ui_theme::Color;
+    wxColour fg = ui_theme::Get(sel ? Color::OnAccent : Color::Text);
+    wxColour dim = ui_theme::Get(sel ? Color::OnAccent : Color::TextMuted);
     int x = rect.x + GetCharWidth() * 2;
     int ch = GetCharHeight();
 
@@ -111,8 +116,6 @@ public:
     list = new SearchResultList(this, items);
     empty = new wxStaticText(this, wxID_ANY,
                              _("No settings match. Try another word."));
-    empty->SetForegroundColour(
-        wxSystemSettings::GetColour(wxSYS_COLOUR_GRAYTEXT));
     box->Add(empty, wxSizerFlags().DoubleBorder());
     box->Add(list, wxSizerFlags(1).Expand());
     SetSizer(box);
@@ -256,6 +259,11 @@ void SettingsSearchBar::Filter() {
   for (const auto& s : scored) m_shown.push_back(s.second);
 
   auto* panel = static_cast<ResultsPanel*>(GetResultsWindow());
+  // Colour scheme may have changed since last time.
+  panel->SetBackgroundColour(ui_theme::Get(ui_theme::Color::SurfaceRaised));
+  panel->empty->SetForegroundColour(
+      ui_theme::Get(ui_theme::Color::TextMuted));
+  m_results->ApplyTheme();
   panel->empty->Show(m_shown.empty());
   m_results->SetItemCount(m_shown.size());
   m_results->SetSelection(m_shown.empty() ? wxNOT_FOUND : 0);
@@ -300,7 +308,7 @@ void SettingsSearchBar::Reveal(const SettingsSearchEntry& e) {
     ClearHighlight();
     m_highlighted = win;
     m_saved_bg = win->GetBackgroundColour();
-    win->SetBackgroundColour(wxColour(255, 226, 140));
+    win->SetBackgroundColour(ui_theme::Get(ui_theme::Color::Highlight));
     win->Refresh();
     if (win->AcceptsFocus()) win->SetFocus();
     m_highlight_timer.StartOnce(2000);

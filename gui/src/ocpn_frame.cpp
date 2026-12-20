@@ -101,6 +101,8 @@
 #include "about_frame_impl.h"
 #include "about.h"
 #include "command_palette.h"
+#include "shapefile_basemap.h"
+#include "ui_theme.h"
 #include "ais.h"
 #include "ais_info_gui.h"
 #include "ais_target_alert_dlg.h"
@@ -998,6 +1000,9 @@ void MyFrame::SetAndApplyColorScheme(ColorScheme cs) {
       user_colors::GetMapByScheme(SchemeName.ToStdString());
 
   SetSystemColors(cs);
+
+  // World basemap land follows the scheme (it used to stay bright at night).
+  gShapeBasemap.SetBasemapLandColor(GetGlobalColor("BMLND"));
 
   // ..For each canvas...
   for (unsigned int i = 0; i < g_canvasArray.GetCount(); i++) {
@@ -7136,6 +7141,7 @@ void RestoreSystemColors() {
 #endif
 
 void SetSystemColors(ColorScheme cs) {  //---------------
+  ui_theme::ApplyPlatformScheme(cs);
 #ifdef __WXMSW__
   int element[NCOLORS];
   int rgbcolor[NCOLORS];

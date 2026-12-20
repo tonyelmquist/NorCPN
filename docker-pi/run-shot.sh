@@ -3,7 +3,7 @@
 # screenshots. Usage, inside the container with the source at /src:
 #   run-shot.sh <out-dir> [xdotool steps...]
 # Each step is "key:<keys>", "type:<text>", "click:<x>,<y>", "sleep:<sec>"
-# or "shot:<name>" (saves <out-dir>/<name>.png).
+# "xdo:<xdotool args>" or "shot:<name>" (saves <out-dir>/<name>.png).
 set -e
 out="$1"; shift
 mkdir -p "$out"
@@ -23,6 +23,7 @@ for step in "$@"; do
     type:*)  xdotool type --delay 60 "${step#type:}" ;;
     click:*) xy=${step#click:}; xdotool mousemove ${xy%,*} ${xy#*,} click 1 ;;
     sleep:*) sleep ${step#sleep:} ;;
+    xdo:*)   xdotool ${step#xdo:} || true ;;
     shot:*)  import -window root "$out/${step#shot:}.png" ;;
   esac
   sleep 1

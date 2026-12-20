@@ -29,6 +29,7 @@
 #endif
 
 #include "conn_params_panel.h"
+#include "ui_theme.h"
 
 #include <wx/tokenzr.h>
 #include <wx/intl.h>
@@ -792,13 +793,13 @@ void ConnectionParamsPanel::OnPaint(wxPaintEvent &event) {
     dc.SetBrush(wxBrush(m_boxColour));
 
     GetGlobalColor("UITX1", &c);
-    dc.SetPen(wxPen(wxColor(0xCE, 0xD5, 0xD6), 3));
+    dc.SetPen(wxPen(ui_theme::Get(ui_theme::Color::Accent), 3));
 
     dc.DrawRoundedRectangle(0, 0, width - 1, height - 1, height / 10);
 
     // Draw the thumbnail
 
-    dc.SetTextForeground(wxColour(0, 0, 0));
+    dc.SetTextForeground(ui_theme::Get(ui_theme::Color::Text));
   } else {
     dc.SetBrush(wxBrush(m_boxColour));
 
@@ -809,6 +810,6 @@ void ConnectionParamsPanel::OnPaint(wxPaintEvent &event) {
     dc.DrawRectangle(offset, offset, width - (2 * offset),
                      height - (2 * offset));
 
-    dc.SetTextForeground(wxColour(128, 128, 128));
+    dc.SetTextForeground(ui_theme::Get(ui_theme::Color::TextMuted));
   }
 }

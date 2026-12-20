@@ -5970,7 +5970,7 @@ wxBitmap &glChartCanvas::GetTouchBackingBitmap(ViewPort &vp) {
   tvp.view_scale_ppm /= 2;
   tvp.SetBoxes();
 
-  gShapeBasemap.SetBasemapLandColor(GetGlobalColor("LANDBACK"));
+  gShapeBasemap.SetBasemapLandColor(GetGlobalColor("BMLND"));
   dc.SetPen(*wxTRANSPARENT_PEN);
 
   gShapeBasemap.RenderViewOnDC(dc, tvp);

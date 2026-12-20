@@ -115,6 +115,7 @@
 #include "ocpn_platform.h"
 #include "options.h"
 #include "settings_search.h"
+#include "ui_theme.h"
 #include "s52plib.h"
 #include "s52utils.h"
 #include "s57_load.h"
@@ -1361,13 +1362,17 @@ void OCPNFatCombo::OnDrawItem(wxDC& dc, const wxRect& rect, int item,
   //    bmpHeight)/2, true);
   dc.SetFont(*dfont);
 
-  wxColor bg = wxSystemSettings::GetColour(wxSYS_COLOUR_LISTBOX);
+  const bool dark = ui_theme::IsDark();
+  wxColor bg = dark ? ui_theme::Get(ui_theme::Color::SurfaceRaised)
+                    : wxSystemSettings::GetColour(wxSYS_COLOUR_LISTBOX);
   wxBrush br = wxBrush(bg);
   wxBrush sv = dc.GetBrush();
   dc.SetBrush(br);
   dc.DrawRectangle(0, 0, rect.width, rect.height);
   dc.SetBrush(sv);
-  dc.SetTextForeground(wxColour(0, 0, 0));
+  dc.SetTextForeground(
+      dark ? ui_theme::Get(ui_theme::Color::Text)
+           : wxSystemSettings::GetColour(wxSYS_COLOUR_LISTBOXTEXT));
 
   if (flags & wxODCB_PAINTING_CONTROL) {
     wxString text = GetValue();
@@ -1507,8 +1512,13 @@ options::~options() {
 
 #ifdef OCPN_OPTIONS_USE_LISTBOOK
 void options::OnColorChange() {
-  auto foreground = wxSystemSettings::GetColour(wxSYS_COLOUR_MENUTEXT);
-  auto background = wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOW);
+  // Dark schemes: system colours don't match the dimmed dialog (labels went
+  // dark-grey-on-dark at dusk), so use the UI tokens.
+  const bool dark = ui_theme::IsDark();
+  auto foreground = dark ? ui_theme::Get(ui_theme::Color::Text)
+                         : wxSystemSettings::GetColour(wxSYS_COLOUR_MENUTEXT);
+  auto background = dark ? ui_theme::Get(ui_theme::Color::Surface)
+                         : wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOW);
   m_pListbook->GetListView()->SetBackgroundColour(background);
   m_pListbook->GetListView()->SetForegroundColour(foreground);
 }
@@ -6198,6 +6208,7 @@ void options::SetColorScheme(ColorScheme cs) {
 #ifdef OCPN_OPTIONS_USE_LISTBOOK
   wxListView* lv = m_pListbook->GetListView();
   lv->SetBackgroundColour(GetBackgroundColour());
+  OnColorChange();  // text colour too, or labels vanish in dark schemes
 
   if (m_cs != cs) {
     delete m_topImgList;
@@ -9189,7 +9200,7 @@ void ChartGroupsUI::OnRemoveChartItem(wxCommandEvent& event) {
               pGroup->m_element_array.erase(pGroup->m_element_array.begin() +
                                             group_item_index);
             } else {
-              ptree->SetItemTextColour(id, wxColour(128, 128, 128));
+              ptree->SetItemTextColour(id, ui_theme::Get(ui_theme::Color::TextMuted));
               //   what about toggle back?
             }
           }
@@ -9372,7 +9383,8 @@ void ChartGroupsUI::OnNodeExpanded(wxTreeEvent& event) {
     for (unsigned int k = 0; k < target_element.m_missing_name_array.GetCount();
          k++) {
       if (target_element.m_missing_name_array[k] == target_string) {
-        ptree->SetItemTextColour(child, wxColour(128, 128, 128));
+        ptree->SetItemTextColour(child,
+                                    ui_theme::Get(ui_theme::Color::TextMuted));
         break;
       }
     }

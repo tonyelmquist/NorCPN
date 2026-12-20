@@ -18,6 +18,22 @@ static const char *const usercolors[] = {
     // Table:DAY - Bright daylight color scheme (full visibility mode)
     //======================================================================
     "Table:DAY",
+    "BMLND; 170;175; 80;",  // World basemap land (shapefile)
+   
+    // NorCPN semantic UI tokens (see ui_theme.h)
+    "UISUR; 245;247;250;",
+    "UISRA; 255;255;255;",
+    "UITXT;  15; 27; 45;",
+    "UITXM;  91;107;126;",
+    "UIBRD; 220;226;234;",
+    "UIACC;  30; 90;168;",
+    "UIONA; 255;255;255;",
+    "UIDNG; 211; 47; 47;",
+    "UIWRN; 176; 96;  0;",
+    "UISUC;  46;125; 80;",
+    "UIHLT; 255;226;140;",
+    "UISEL; 220;232;247;",
+   
 
     // Standard palette colors - general purpose UI elements
     "GREEN1;120;255;120;", "GREEN2; 45;150; 45;", "GREEN3;200;220;200;",
@@ -114,7 +130,23 @@ static const char *const usercolors[] = {
     // Table:DUSK - Reduced brightness for twilight conditions
     // Colors defined above are automatically dimmed for dusk visibility
     //======================================================================
-    "Table:DUSK", "GREEN1; 60;128; 60;", "GREEN2; 22; 75; 22;",
+    "Table:DUSK",
+    "BMLND;  70; 72; 33;",  // World basemap land (shapefile)
+   
+    // NorCPN semantic UI tokens (see ui_theme.h)
+    "UISUR;  36; 39; 44;",
+    "UISRA;  48; 52; 58;",
+    "UITXT; 178;184;192;",
+    "UITXM; 124;131;140;",
+    "UIBRD;  70; 75; 82;",
+    "UIACC;  64;104;156;",
+    "UIONA; 225;230;236;",
+    "UIDNG; 170; 62; 56;",
+    "UIWRN; 160;110; 40;",
+    "UISUC;  64;120; 84;",
+    "UIHLT; 110; 88; 36;",
+    "UISEL;  52; 66; 88;",
+    "GREEN1; 60;128; 60;", "GREEN2; 22; 75; 22;",
     "GREEN3; 80;100; 80;", "GREEN4;  0;128;  0;", "BLUE1;  80; 80;160;",
     "BLUE2;  30; 30;120;", "BLUE3;   0;  0;128;", "GREY1; 100;100;100;",
     "GREY2; 128;128;128;", "RED1;  150;100;100;", "UBLCK;   0;  0;  0;",
@@ -153,26 +185,42 @@ static const char *const usercolors[] = {
 
     "GREY3;  20; 20; 20;",  // MUIBar/TB background
     "BLUE4;  80; 80;160;",  // Canvas Focus Bar
-    "VIO01; 128; 25;108;", "VIO02; 171; 33;141;", "BLUEBACK; 186;213;235;",
-    "LANDBACK; 201;185;122;",
+    "VIO01; 128; 25;108;", "VIO02; 171; 33;141;", "BLUEBACK;  46; 54; 66;",
+    "LANDBACK;  80; 74; 49;",
 
     //======================================================================
     // Table:NIGHT - Dark adapted colors preserving night vision
     // Colors are further dimmed and shifted toward red spectrum
     //======================================================================
-    "Table:NIGHT", "GREEN1; 30; 80; 30;", "GREEN2; 15; 60; 15;",
+    "Table:NIGHT",
+    "BMLND;  28; 20;  8;",  // World basemap land (shapefile)
+   
+    // NorCPN semantic UI tokens (see ui_theme.h)
+    "UISUR;  16;  5;  4;",
+    "UISRA;  26;  8;  6;",
+    "UITXT; 185; 55; 38;",
+    "UITXM; 120; 36; 24;",
+    "UIBRD;  48; 14; 10;",
+    "UIACC;  96; 24; 16;",
+    "UIONA; 215; 70; 48;",
+    "UIDNG; 200; 40; 28;",
+    "UIWRN; 150; 62; 24;",
+    "UISUC;  90; 40; 20;",
+    "UIHLT;  72; 22; 12;",
+    "UISEL;  52; 15; 10;",
+    "GREEN1; 30; 80; 30;", "GREEN2; 15; 60; 15;",
     "GREEN3; 12; 23;  9;", "GREEN4;  0; 64;  0;", "BLUE1;  60; 60;100;",
     "BLUE2;  22; 22; 85;", "BLUE3;   0;  0; 40;", "GREY1;  48; 48; 48;",
     "GREY2;  32; 32; 32;", "RED1;  100; 50; 50;", "UWHIT; 255;255;255;",
     "UBLCK;   0;  0;  0;", "URED;   60; 27;  5;", "UGREN;  17; 55; 10;",
     "YELO1;  60; 65; 12;", "YELO2;  32; 20;  0;", "TEAL1;   0; 32; 32;",
     "GREEN5; 40; 55;  0;", "COMPT;  48; 49; 51",
-    "DILG0;  80; 80; 80;",     // Dialog Background
-    "DILG1;  80; 80; 80;",     // Dialog Background
-    "DILG2;   0;  0;  0;",     // Control Background
-    "DILG3;  180; 180; 180;",  // Text
-    "DILG4; 220;220;220;",
-    "UITX1;  31; 34; 35;",  // Menu text color
+    "DILG0;  16;  5;  4;",     // Dialog Background
+    "DILG1;  26;  8;  6;",     // Dialog Background
+    "DILG2;  10;  3;  2;",     // Control Background
+    "DILG3; 185; 55; 38;",  // Text
+    "DILG4; 185; 55; 38;",
+    "UITX1; 185; 55; 38;",  // Menu text color
     "UDKRD;  50;  0;  0;",  // Dark red variant - reduced visibility alternative
                             // to URED
     "UARTE;  64; 64; 64;",  // Active route color (grey for dusk/night modes)
@@ -198,8 +246,8 @@ static const char *const usercolors[] = {
 
     "GREY3;  10; 10; 10;",  // MUIBar/TB background
     "BLUE4;  70; 70;140;",  // Canvas Focus Bar
-    "VIO01;  85; 16; 72;", "VIO02; 128; 25;108;", "BLUEBACK; 186;213;235;",
-    "LANDBACK; 201;185;122;",
+    "VIO01;  85; 16; 72;", "VIO02; 128; 25;108;", "BLUEBACK;  12; 12; 16;",
+    "LANDBACK;  28; 20;  8;",
 
     "*****"};
 
