@@ -38,7 +38,37 @@ values = {
     'servo.engaged': False,
     'imu.error': '',
     'imu.warning': '',
+    'imu.heading_offset': 0,
+    'ap.pilot': 'basic',
+    'ap.pilot.basic.P': 0.003,
+    'ap.pilot.basic.I': 0.0,
+    'ap.pilot.basic.D': 0.09,
+    'servo.max_current': 7.0,
+    'servo.amp_hours': 1.42,
+    'profile': 'default',
 }
+
+# The catalogue pypilot sends for `watch={"values": ...}`: type and limits of
+# each value. Clients (e.g. the web UI) build their settings pages from it.
+INFO = {name: {'type': 'Value'} for name in values}
+INFO.update({
+    'ap.enabled': {'type': 'BooleanProperty', 'writable': True},
+    'ap.mode': {'type': 'EnumProperty', 'writable': True,
+                'choices': values['ap.modes']},
+    'ap.heading_command': {'type': 'RangeProperty', 'min': -180, 'max': 360,
+                           'writable': True},
+    'ap.pilot': {'type': 'EnumProperty', 'writable': True,
+                 'choices': ['basic', 'learning']},
+    'ap.pilot.basic.P': {'type': 'RangeProperty', 'AutopilotGain': True,
+                         'min': 0, 'max': 0.025, 'writable': True},
+    'ap.pilot.basic.I': {'type': 'RangeProperty', 'AutopilotGain': True,
+                         'min': 0, 'max': 0.05, 'writable': True},
+    'ap.pilot.basic.D': {'type': 'RangeProperty', 'AutopilotGain': True,
+                         'min': 0, 'max': 0.2, 'writable': True},
+    'servo.max_current': {'type': 'RangeSetting', 'min': 0, 'max': 60,
+                          'units': 'amps', 'writable': True},
+    'profile': {'type': 'Value', 'writable': True},
+})
 
 
 class Conn:
@@ -138,6 +168,10 @@ def main():
                     continue
                 if name == 'watch':
                     for n, period in value.items():
+                        if n == 'values' and period is not False:
+                            line = 'values=' + json.dumps(INFO) + '\n'
+                            key.fileobj.sendall(line.encode())
+                            continue
                         if period is False:
                             c.watch.pop(n, None)
                         elif n in values:
