@@ -202,7 +202,7 @@ CanvasMenuHandler::CanvasMenuHandler(ChartCanvas *parentCanvas,
                                      RoutePoint *selectedPoint,
                                      int selectedAIS_MMSI,
                                      void *selectedTCIndex, wxWindow *nmea_log)
-    : m_nmea_log(nmea_log) {
+    : popx(0), popy(0), m_nmea_log(nmea_log) {
   parent = parentCanvas;
   m_pSelectedRoute = selectedRoute;
   m_pSelectedTrack = selectedTrack;
@@ -218,6 +218,32 @@ CanvasMenuHandler::CanvasMenuHandler(ChartCanvas *parentCanvas,
 }
 
 CanvasMenuHandler::~CanvasMenuHandler() {}
+
+void CanvasMenuHandler::RunAction(Action a) {
+  int id = 0;
+  switch (a) {
+    case Action::kRouteActivate:
+      id = ID_RT_MENU_ACTIVATE;
+      break;
+    case Action::kRouteDeactivate:
+      id = ID_RT_MENU_DEACTIVATE;
+      break;
+    case Action::kRouteReverse:
+      id = ID_RT_MENU_REVERSE;
+      break;
+    case Action::kRouteDelete:
+      id = ID_RT_MENU_DELETE;
+      break;
+    case Action::kMarkNavigateTo:
+      id = ID_WP_MENU_GOTO;
+      break;
+    case Action::kMarkDelete:
+      id = ID_WP_MENU_DELPOINT;
+      break;
+  }
+  wxCommandEvent ev(wxEVT_MENU, id);
+  PopupMenuHandler(ev);
+}
 
 //-------------------------------------------------------------------------------
 //          Popup Menu Handling

@@ -1,0 +1,78 @@
+/***************************************************************************
+ *   Copyright (C) 2026 NorCPN contributors                                *
+ *                                                                         *
+ *   This program is free software; you can redistribute it and/or modify *
+ *   it under the terms of the GNU General Public License as published by  *
+ *   the Free Software Foundation; either version 2 of the License, or     *
+ *   (at your option) any later version.                                   *
+ **************************************************************************/
+
+/**
+ * \file
+ *
+ * Inspector: a panel docked at the right of the main window that shows the
+ * route or mark the user double-clicked. Name, key figures and the
+ * common actions are there at a glance, without the modal properties
+ * dialogs, which stay one click away ("Edit details...").
+ */
+
+#ifndef INSPECTOR_PANEL_H_
+#define INSPECTOR_PANEL_H_
+
+#include <wx/panel.h>
+#include <wx/timer.h>
+
+class ChartCanvas;
+class Route;
+class RoutePoint;
+class wxButton;
+class wxListCtrl;
+class wxStaticText;
+class wxTextCtrl;
+class wxBoxSizer;
+class wxWrapSizer;
+
+class InspectorPanel : public wxPanel {
+public:
+  /** Show \a route in the inspector, creating and docking it if needed. */
+  static void ShowRoute(ChartCanvas* cc, Route* route);
+  /** Show \a point (a mark or route waypoint) in the inspector. */
+  static void ShowMark(ChartCanvas* cc, RoutePoint* point);
+  /** Hide the inspector if it exists. */
+  static void HideInspector();
+  /** Re-colour after a day/dusk/night change. */
+  static void ApplyColorScheme();
+  static bool IsInspectorShown();
+
+private:
+  explicit InspectorPanel(wxWindow* parent);
+  static InspectorPanel* Get(bool create);
+
+  void ShowPane(bool show);
+  void Rebuild();
+  void RefreshFigures();
+  void Theme();
+  Route* GetRoute();
+  RoutePoint* GetPoint();
+  void CommitName();
+  void OnTimer(wxTimerEvent&);
+  void OnAction(int id);
+
+  enum class Kind { kNone, kRoute, kMark };
+  Kind m_kind = Kind::kNone;
+  wxString m_guid;  ///< Looked up on each use: objects can vanish under us
+  ChartCanvas* m_canvas = nullptr;
+
+  wxStaticText* m_kindLabel;
+  wxButton* m_close;
+  wxTextCtrl* m_name;
+  wxStaticText* m_headline;
+  wxStaticText* m_subline;
+  wxStaticText* m_description;
+  wxListCtrl* m_legs;
+  wxWrapSizer* m_actions;
+  wxBoxSizer* m_root;
+  wxTimer m_timer;
+};
+
+#endif  // INSPECTOR_PANEL_H_

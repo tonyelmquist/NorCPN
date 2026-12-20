@@ -53,6 +53,18 @@ public:
 
   void CanvasPopupMenu(int x, int y, int seltype);
   void PopupMenuHandler(wxCommandEvent &event);
+
+  /** Context-menu actions, for UI outside the menu (the inspector panel). */
+  enum class Action {
+    kRouteActivate,
+    kRouteDeactivate,
+    kRouteReverse,
+    kRouteDelete,
+    kMarkNavigateTo,
+    kMarkDelete
+  };
+  /** Run \a a on the route/point given to the constructor. */
+  void RunAction(Action a);
   static int GetNextContextMenuId();
   void PrepareMenuItem(wxMenuItem *item);
   void MenuPrepend1(wxMenu *menu, int id, wxString label);

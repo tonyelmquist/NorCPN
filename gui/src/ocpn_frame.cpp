@@ -101,6 +101,7 @@
 #include "about_frame_impl.h"
 #include "about.h"
 #include "command_palette.h"
+#include "inspector_panel.h"
 #include "shapefile_basemap.h"
 #include "ui_theme.h"
 #include "ais.h"
@@ -1004,6 +1005,7 @@ void MyFrame::SetAndApplyColorScheme(ColorScheme cs) {
 
   // World basemap land follows the scheme (it used to stay bright at night).
   gShapeBasemap.SetBasemapLandColor(GetGlobalColor("BMLND"));
+  InspectorPanel::ApplyColorScheme();
 
   // ..For each canvas...
   for (unsigned int i = 0; i < g_canvasArray.GetCount(); i++) {

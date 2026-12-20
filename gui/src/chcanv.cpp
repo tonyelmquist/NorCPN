@@ -91,6 +91,7 @@
 #include "mbtiles.h"
 #include "mui_bar.h"
 #include "side_rail.h"
+#include "inspector_panel.h"
 #include "navutil.h"
 #include "ocpn_aui_manager.h"
 #include "ocpndc.h"
@@ -663,6 +664,15 @@ ChartCanvas::ChartCanvas(wxFrame *frame, int canvasIndex, wxWindow *nmea_log)
 
     Bind(wxEVT_LEFT_UP, &ChartCanvas::OnLeftUp, this);
     Bind(wxEVT_LEFT_DOWN, &ChartCanvas::OnLeftDown, this);
+    // A real mouse double-click on GTK arrives as LEFT_DCLICK *instead of*
+    // the second LEFT_DOWN, so the tap counter above never sees it and the
+    // double-click was lost (no properties/inspector on double-click).
+    Bind(wxEVT_LEFT_DCLICK, [this](wxMouseEvent &ev) {
+#ifdef __WXGTK__
+      m_tap_count = 0;
+#endif
+      MouseEvent(ev);
+    });
 
     Bind(wxEVT_MOUSEWHEEL, &ChartCanvas::OnWheel, this);
     Bind(wxEVT_MOTION, &ChartCanvas::OnMotion, this);
@@ -8522,7 +8532,9 @@ bool ChartCanvas::MouseEventProcessObjects(wxMouseEvent &event) {
         if ((api_121->GetContextMenuMask() &
              api_121->kContextMenuDisableWaypoint))
           return true;
-        ShowMarkPropertiesDialog(m_pRoutePointEditTarget);
+        // UI refresh: double-click opens the docked inspector; the full
+        // properties dialog is its "Edit details..." button.
+        InspectorPanel::ShowMark(this, m_pRoutePointEditTarget);
         return true;
       } else {
         m_pRoutePointEditTarget->m_bRPIsBeingEdited = false;
@@ -8569,7 +8581,7 @@ bool ChartCanvas::MouseEventProcessObjects(wxMouseEvent &event) {
                  api_121->kContextMenuDisableWaypoint))
               return true;
 
-            ShowMarkPropertiesDialog(frp);
+            InspectorPanel::ShowMark(this, frp);
             return true;
           }
         }
@@ -8584,7 +8596,7 @@ bool ChartCanvas::MouseEventProcessObjects(wxMouseEvent &event) {
         return true;
       Route *pr = (Route *)cursorItem->m_pData3;
       if (pr->IsVisible()) {
-        ShowRoutePropertiesDialog(_("Route Properties"), pr);
+        InspectorPanel::ShowRoute(this, pr);
         return true;
       }
     }
