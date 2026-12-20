@@ -102,6 +102,8 @@
 #include "about.h"
 #include "command_palette.h"
 #include "welcome_tour.h"
+#include "autopilot_panel.h"
+#include "pypilot_client.h"
 #include "inspector_panel.h"
 #include "shapefile_basemap.h"
 #include "ui_theme.h"
@@ -1007,6 +1009,7 @@ void MyFrame::SetAndApplyColorScheme(ColorScheme cs) {
   // World basemap land follows the scheme (it used to stay bright at night).
   gShapeBasemap.SetBasemapLandColor(GetGlobalColor("BMLND"));
   InspectorPanel::ApplyColorScheme();
+  pypilot::AutopilotPanel::ApplyColorScheme();
 
   // ..For each canvas...
   for (unsigned int i = 0; i < g_canvasArray.GetCount(); i++) {
@@ -2404,6 +2407,11 @@ void MyFrame::OnToolLeftClick(wxCommandEvent &event) {
       break;
     }
 
+    case ID_MENU_AUTOPILOT: {
+      pypilot::AutopilotPanel::Toggle();
+      break;
+    }
+
     case ID_MENU_WELCOME_TOUR: {
       welcome_tour::Show(this);
       break;
@@ -3759,6 +3767,7 @@ void MyFrame::RegisterGlobalMenuItems() {
   tools_menu->AppendSeparator();
   tools_menu->Append(ID_MENU_ROUTE_MANAGER, _("Route && Mark Manager..."));
   tools_menu->Append(ID_MENU_ROUTE_NEW, _menuText(_("Create Route"), "Ctrl-R"));
+  tools_menu->Append(ID_MENU_AUTOPILOT, _("Autopilot"));
   tools_menu->AppendSeparator();
   tools_menu->Append(ID_MENU_MARK_BOAT,
                      _menuText(_("Drop Mark at Boat"), "Ctrl-O"));
@@ -4900,6 +4909,10 @@ void MyFrame::OnInitTimer(wxTimerEvent &event) {
       }
 
       wxLogMessage("OnInitTimer...Finalize Canvases");
+
+      // NorCPN: look for a pypilot autopilot (quietly; the rail shows it
+      // once one answers).
+      pypilot::Client::Get().Start();
 
       // NorCPN: introduce the new layout once, after start-up settles.
       CallAfter([this]() {

@@ -23,6 +23,7 @@
 #define SIDE_RAIL_H_
 
 #include <wx/gdicmn.h>
+#include <wx/string.h>
 
 class ChartCanvas;
 class ocpnDC;
@@ -30,7 +31,8 @@ class wxMouseEvent;
 
 class SideRail {
 public:
-  explicit SideRail(ChartCanvas* canvas) : m_canvas(canvas) {}
+  explicit SideRail(ChartCanvas* canvas);
+  ~SideRail();
 
   /** Recompute geometry from the canvas and toolbar. Cheap; call per frame. */
   void Layout();
@@ -46,11 +48,18 @@ public:
 
 private:
   void Draw(ocpnDC& dc, double scale);
+  void DrawAutopilot(ocpnDC& dc, double scale);
+  /** What the autopilot chip shows; repaint only when it changes. */
+  wxString AutopilotKey() const;
 
   ChartCanvas* m_canvas;
   wxRect m_railRect;
   wxRect m_mobRect;
+  wxRect m_apRect;  ///< Autopilot chip above MOB; empty when not shown
   bool m_mobPressed = false;
+  bool m_apPressed = false;
+  int m_apListener = 0;
+  wxString m_apKey;
 };
 
 #endif  // SIDE_RAIL_H_

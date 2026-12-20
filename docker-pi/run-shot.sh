@@ -25,6 +25,10 @@ fi
 # The welcome tour would cover the chart in every (always first-run) test;
 # TOUR=1 to see it.
 [ -z "$TOUR" ] && export NORCPN_NO_TOUR=1
+# PYPILOT=1: run a simulated pypilot server on localhost:23322
+if [ -n "$PYPILOT" ]; then
+  python3 /src/docker-pi/fixtures/fake_pypilot.py > "$out/pypilot.log" 2>&1 &
+fi
 opencpn > "$out/opencpn.log" 2>&1 &
 sleep 20
 

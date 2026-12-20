@@ -34,6 +34,7 @@
 #include <wx/vlbox.h>
 
 #include "model/idents.h"
+#include "autopilot_panel.h"
 #include "hotkeys_dlg.h"
 #include "pluginmanager.h"
 #include "top_frame.h"
@@ -144,6 +145,21 @@ std::vector<PaletteCommand> BuildCommands(wxWindow* target) {
       post(ID_MENU_AIS_CPADIALOG));
   add(_("Toggle CPA alert sound"), ais, "", "collision audio",
       post(ID_MENU_AIS_CPASOUND));
+
+  const wxString ap = _("Autopilot");
+  add(_("Autopilot panel"), ap, "", "pypilot steering helm tiller",
+      []() { pypilot::AutopilotPanel::Toggle(); });
+  add(_("Engage autopilot"), ap, "", "pypilot auto on hold course",
+      []() { pypilot::Engage(); });
+  add(_("Autopilot standby"), ap, "", "pypilot off disengage manual",
+      []() { pypilot::Standby(); });
+  for (int d : {-10, -1, 1, 10}) {
+    wxString side = d < 0 ? _("port") : _("starboard");
+    add(wxString::Format(_("Autopilot: %d%s to %s"), std::abs(d),
+                         wxString::FromUTF8("\xC2\xB0"), side),
+        ap, "", "pypilot steer turn adjust course",
+        [d]() { pypilot::Steer(d); });
+  }
 
   const wxString app = _("OpenCPN");
   add(_("Settings…"), app, Key("Ctrl ,"), "options preferences",
