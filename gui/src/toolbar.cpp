@@ -1193,7 +1193,10 @@ wxBitmap &ocpnToolBarSimple::CreateBitmap(double display_scale) {
   wxMemoryDC mdc;
   wxBitmap bm(width, height);
   mdc.SelectObject(bm);
-  mdc.SetBackground(wxBrush(GetBackgroundColour()));
+  // Chrome token, not the window's background colour: the toolbar window
+  // can be rebuilt after a scheme change with a stale default background,
+  // which showed as a grey box inside the side rail.
+  mdc.SetBackground(wxBrush(GetGlobalColor("UICHR")));
   mdc.Clear();
 
   //  In a loop, draw the tools

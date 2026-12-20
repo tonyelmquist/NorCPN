@@ -88,6 +88,7 @@ class MyFrame;             // circular
 class NotificationsList;   // circular
 class NotificationButton;  // circular
 class Quilt;               // circular
+class SideRail;            // forward
 class TCWin;               // circular
 class Undo;                // circular
 
@@ -215,6 +216,7 @@ public:
   bool MouseEventChartBar(wxMouseEvent &event);
   bool MouseEventMUIBar(wxMouseEvent &event);
   bool MouseEventToolbar(wxMouseEvent &event);
+  bool MouseEventSideRail(wxMouseEvent &event);
   bool MouseEventIENCBar(wxMouseEvent &event);
 
   bool MouseEventSetup(wxMouseEvent &event, bool b_handle_dclick = true);
@@ -624,6 +626,7 @@ public:
   void SetShowFocusBar(bool enable) { m_show_focus_bar = enable; }
   bool GetShowFocusBar() { return m_show_focus_bar; }
   MUIBar *GetMUIBar() { return m_muiBar; }
+  SideRail *GetSideRail() { return m_sideRail; }
   void SetAlertString(wxString str) { m_alertString = str; }
   wxString GetAlertString() { return m_alertString; }
   bool GetShowENCText() { return m_encShowText; }
@@ -1292,6 +1295,7 @@ private:
   int m_restore_group;
 
   MUIBar *m_muiBar;
+  SideRail *m_sideRail = nullptr;  ///< Left chrome strip + MOB (primary)
   wxSize m_muiBarHOSize;
 
   bool m_bShowOutlines;

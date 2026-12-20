@@ -6932,12 +6932,9 @@ ocpnToolBarSimple *MyFrame::CreateMasterToolbar() {
   //      Add any PlugIn toolbar tools that request default positioning
   AddDefaultPositionPlugInTools();
 
-  //  And finally add the MOB tool
-  tic = new ToolbarItemContainer(
-      ID_MOB, style->GetToolIcon("mob_btn", TOOLICON_NORMAL), wxITEM_NORMAL,
-      wxString(_("Drop MOB Marker")) << _(" (Ctrl-Space)"), "mob_btn");
-  tic->m_bRequired = true;  // safety-critical: never hideable
-  g_MainToolbar->AddToolItem(tic);
+  // UI refresh: MOB is no longer a toolbar tool. It is a separate, larger,
+  // always-visible button at the foot of the side rail (side_rail.cpp), so
+  // it can never be hidden, collapsed or confused with an ordinary tool.
 
   // Build the toolbar
   g_MainToolbar->RebuildToolbar();

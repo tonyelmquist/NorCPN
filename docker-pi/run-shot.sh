@@ -28,3 +28,4 @@ for step in "$@"; do
   esac
   sleep 1
 done
+cp ~/.opencpn/opencpn.log "$out/app.log" 2>/dev/null || true

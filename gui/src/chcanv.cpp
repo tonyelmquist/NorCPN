@@ -90,6 +90,7 @@
 #include "mark_info.h"
 #include "mbtiles.h"
 #include "mui_bar.h"
+#include "side_rail.h"
 #include "navutil.h"
 #include "ocpn_aui_manager.h"
 #include "ocpndc.h"
@@ -683,6 +684,7 @@ ChartCanvas::ChartCanvas(wxFrame *frame, int canvasIndex, wxWindow *nmea_log)
 }
 
 ChartCanvas::~ChartCanvas() {
+  delete m_sideRail;
   delete pThumbDIBShow;
 
   //    Delete Cursors
@@ -6790,6 +6792,11 @@ void ChartCanvas::ScaleBarDraw(ocpnDC &dc) {
     double blat, blon, tlat, tlon;
 
     int x_origin = 5.0 * GetPixPerMM();
+    if (m_sideRail && IsPrimaryCanvas()) {
+      int rail = m_sideRail->GetWidth();
+      if (g_bopengl) rail *= GetContentScaleFactor();
+      x_origin += rail;
+    }
     int chartbar_height = GetChartbarHeight();
     //         ocpnStyle::Style* style = g_StyleManager->GetCurrentStyle();
     //         if (style->chartStatusWindowTransparent)
@@ -6824,7 +6831,9 @@ void ChartCanvas::ScaleBarDraw(ocpnDC &dc) {
       dist /= 2;
 
     wxString s = wxString::Format("%g ", dist) + getUsrDistanceUnit(unit);
-    wxPen pen1 = wxPen(GetGlobalColor("UBLCK"), 3, wxPENSTYLE_SOLID);
+    // UI token rather than UBLCK, so the bar stays legible on dark water at
+    // dusk and turns red at night.
+    wxPen pen1 = wxPen(GetGlobalColor("UITXT"), 3, wxPENSTYLE_SOLID);
     double rotation = -VPoint.rotation;
 
     ll_gc_ll(blat, blon, rotation * 180 / PI + 90, fromUsrDistance(dist, unit),
@@ -6844,7 +6853,7 @@ void ChartCanvas::ScaleBarDraw(ocpnDC &dc) {
 
     if (!m_pgridFont) SetupGridFont();
     dc.SetFont(*m_pgridFont);
-    dc.SetTextForeground(GetGlobalColor("UBLCK"));
+    dc.SetTextForeground(GetGlobalColor("UITXT"));
     int w, h;
     dc.GetTextExtent(s, &w, &h);
     double dpi_factor = 1. / g_BasePlatform->GetDisplayDIPMult(this);
@@ -7832,6 +7841,8 @@ bool ChartCanvas::MouseEventOverlayWindows(wxMouseEvent &event) {
 
     if (MouseEventToolbar(event)) return true;
 
+    if (MouseEventSideRail(event)) return true;
+
     if (MouseEventChartBar(event)) return true;
 
     if (MouseEventMUIBar(event)) return true;
@@ -7881,6 +7892,11 @@ bool ChartCanvas::MouseEventToolbar(wxMouseEvent &event) {
   cursor_region = CENTER;
   if (!g_btouch) SetCanvasCursor(event);
   return true;
+}
+
+bool ChartCanvas::MouseEventSideRail(wxMouseEvent &event) {
+  if (!IsPrimaryCanvas() || !m_sideRail) return false;
+  return m_sideRail->MouseEvent(event);
 }
 
 bool ChartCanvas::MouseEventIENCBar(wxMouseEvent &event) {
@@ -13023,6 +13039,8 @@ void ChartCanvas::DrawOverlayObjects(ocpnDC &dc, const wxRegion &ru) {
 
   if (!g_PrintingInProgress) {
     if (IsPrimaryCanvas()) {
+      if (!m_sideRail) m_sideRail = new SideRail(this);
+      m_sideRail->DrawDC(dc);
       if (g_MainToolbar) g_MainToolbar->DrawDC(dc, 1.0);
     }
 

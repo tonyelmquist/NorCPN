@@ -97,6 +97,7 @@
 #include "s57_load.h"
 #include "s57_ocpn_utils.h"
 #include "shapefile_basemap.h"
+#include "side_rail.h"
 #include "tcmgr.h"
 #include "toolbar.h"
 #include "TexFont.h"
@@ -4413,6 +4414,12 @@ void glChartCanvas::Render() {
 
     if (m_pParentCanvas->GetMUIBar())
       m_pParentCanvas->GetMUIBar()->DrawGL(gldc, m_displayScale);
+
+    if (m_pParentCanvas->IsPrimaryCanvas()) {
+      if (!m_pParentCanvas->m_sideRail)
+        m_pParentCanvas->m_sideRail = new SideRail(m_pParentCanvas);
+      m_pParentCanvas->m_sideRail->DrawGL(gldc, m_displayScale);
+    }
 
     if (g_MainToolbar && m_pParentCanvas->IsPrimaryCanvas())
       g_MainToolbar->DrawGL(gldc, m_displayScale);
