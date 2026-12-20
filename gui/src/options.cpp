@@ -51,6 +51,7 @@
 #include <wx/choice.h>
 #include <wx/clrpicker.h>
 #include <wx/dirdlg.h>
+#include <wx/eventfilter.h>
 #include <wx/dir.h>
 #include <wx/display.h>
 #include <wx/fontdata.h>
@@ -1448,6 +1449,202 @@ EVT_CHAR_HOOK(options::OnCharHook)
 
 END_EVENT_TABLE()
 
+namespace {
+
+/**
+ * Watches value changes from any control in the Options dialog and tells it,
+ * so pages marked "live" can apply without pressing Apply. A global filter
+ * because many controls have their own handlers that do not Skip(), so the
+ * events never reach the dialog.
+ */
+class LiveApplyFilter : public wxEventFilter {
+public:
+  explicit LiveApplyFilter(options* dlg) : m_dlg(dlg) {}
+
+  int FilterEvent(wxEvent& ev) override {
+    const wxEventType t = ev.GetEventType();
+    bool value = t == wxEVT_CHECKBOX || t == wxEVT_RADIOBUTTON ||
+                 t == wxEVT_RADIOBOX || t == wxEVT_CHOICE ||
+                 t == wxEVT_COMBOBOX || t == wxEVT_SLIDER ||
+                 t == wxEVT_SPINCTRL || t == wxEVT_SPINCTRLDOUBLE ||
+                 t == wxEVT_COLOURPICKER_CHANGED;
+    bool page = t == wxEVT_NOTEBOOK_PAGE_CHANGED ||
+                t == wxEVT_LISTBOOK_PAGE_CHANGED;
+    if (!value && !page) return Event_Skip;
+    auto* w = wxDynamicCast(ev.GetEventObject(), wxWindow);
+    if (!w || wxGetTopLevelParent(w) != m_dlg) return Event_Skip;
+    if (value)
+      m_dlg->OnLiveControlChanged(w);
+    else
+      m_dlg->CallAfter([d = m_dlg]() { d->UpdateLiveHint(); });
+    return Event_Skip;
+  }
+
+private:
+  options* m_dlg;
+};
+
+}  // namespace
+
+wxWindow* options::FindSubPage(int top, const wxString& title) {
+  if (top < 0 || top >= (int)m_pListbook->GetPageCount()) return nullptr;
+  auto* nb = dynamic_cast<wxNotebook*>(m_pListbook->GetPage(top));
+  if (!nb) return nullptr;
+  for (size_t i = 0; i < nb->GetPageCount(); i++)
+    if (nb->GetPageText(i) == title) return nb->GetPage(i);
+  return nullptr;
+}
+
+wxWindow* options::CurrentSubPage() {
+  wxWindow* top = m_pListbook->GetCurrentPage();
+  auto* nb = dynamic_cast<wxNotebook*>(top);
+  return nb ? nb->GetCurrentPage() : top;
+}
+
+// Basic mode hides a few expert-only tabs. They stay searchable: revealing
+// a result on one switches to Advanced.
+void options::SetupBasicAdvanced() {
+  pConfig->SetPath("/Settings");
+  pConfig->Read("OptionsShowAdvanced", &m_showAdvanced, false);
+
+  const std::pair<int, wxString> advanced[] = {
+      {(int)m_pageDisplay, _("Advanced")},
+      {(int)m_pageDisplay, _("Templates")},
+      {(int)m_pageShips, _("MMSI Properties")},
+  };
+  for (const auto& a : advanced) {
+    wxWindow* page = FindSubPage(a.first, a.second);
+    if (!page) continue;
+    auto* nb = static_cast<wxNotebook*>(m_pListbook->GetPage(a.first));
+    m_advancedPages.push_back({a.first, page, a.second, nb->FindPage(page)});
+  }
+  std::sort(m_advancedPages.begin(), m_advancedPages.end(),
+            [](const AdvancedPage& x, const AdvancedPage& y) {
+              return x.top != y.top ? x.top < y.top : x.index < y.index;
+            });
+
+  m_showAdvancedCB =
+      new wxCheckBox(m_searchBar, wxID_ANY, _("Show advanced settings"));
+  m_showAdvancedCB->SetToolTip(
+      _("Show expert tabs: Display › Advanced and Templates, Ships › MMSI "
+        "Properties"));
+  m_showAdvancedCB->SetValue(m_showAdvanced);
+  m_showAdvancedCB->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent& ev) {
+    SetShowAdvanced(ev.IsChecked());
+  });
+  m_searchBar->AddTrailing(m_showAdvancedCB);
+
+  m_searchBar->SetHiddenPages(
+      [this]() {
+        std::vector<HiddenSearchPage> out;
+        if (!m_showAdvanced)
+          for (const auto& a : m_advancedPages)
+            out.push_back({a.top, a.page, a.title});
+        return out;
+      },
+      [this]() { SetShowAdvanced(true); });
+
+  if (!m_showAdvanced) SetShowAdvanced(false);
+}
+
+void options::SetShowAdvanced(bool show) {
+  m_showAdvanced = show;
+  if (m_showAdvancedCB && m_showAdvancedCB->GetValue() != show)
+    m_showAdvancedCB->SetValue(show);
+  pConfig->SetPath("/Settings");
+  pConfig->Write("OptionsShowAdvanced", show);
+
+  if (show) {
+    for (const auto& a : m_advancedPages) {
+      auto* nb = static_cast<wxNotebook*>(m_pListbook->GetPage(a.top));
+      if (nb->FindPage(a.page) != wxNOT_FOUND) continue;
+      size_t at = wxMin((size_t)a.index, nb->GetPageCount());
+      a.page->Show();  // GTK shows no tab for a hidden child
+      nb->InsertPage(at, a.page, a.title);
+    }
+  } else {
+    for (auto it = m_advancedPages.rbegin(); it != m_advancedPages.rend();
+         ++it) {
+      auto* nb = static_cast<wxNotebook*>(m_pListbook->GetPage(it->top));
+      int idx = nb->FindPage(it->page);
+      if (idx == wxNOT_FOUND) continue;
+      if (nb->GetSelection() == idx) nb->ChangeSelection(0);
+      nb->RemovePage(idx);
+      it->page->Hide();
+    }
+  }
+  UpdateLiveHint();
+}
+
+// Live apply: on pages that only change how things are drawn, apply shortly
+// after each change instead of waiting for Apply/OK. Connections, chart
+// files, own-ship geometry and UI/language settings keep explicit Apply,
+// because applying them half-edited is disruptive.
+void options::SetupLiveApply() {
+  const std::pair<int, wxString> live[] = {
+      {(int)m_pageDisplay, _("General")},
+      {(int)m_pageDisplay, _("Units")},
+      {(int)m_pageDisplay, _("Advanced")},
+      {(int)m_pageCharts, _("Vector Chart Display")},
+      {(int)m_pageShips, _("AIS Targets")},
+      {(int)m_pageShips, _("Routes/Points")},
+  };
+  for (const auto& l : live) {
+    if (wxWindow* page = FindSubPage(l.first, l.second))
+      m_livePages.insert(page);
+  }
+  // Advanced pages may already be removed from their notebook.
+  for (const auto& a : m_advancedPages)
+    if (a.title == _("Advanced")) m_livePages.insert(a.page);
+
+  m_liveApplyTimer.SetOwner(this);
+  Bind(wxEVT_TIMER, &options::OnLiveApplyTimer, this,
+       m_liveApplyTimer.GetId());
+  m_liveFilter = std::make_unique<LiveApplyFilter>(this);
+  wxEvtHandler::AddFilter(m_liveFilter.get());
+  CallAfter([this]() { UpdateLiveHint(); });
+}
+
+void options::OnLiveControlChanged(wxWindow* control) {
+  if (!IsShown()) return;
+  for (wxWindow* p = control; p && p != this; p = p->GetParent()) {
+    if (m_livePages.count(p)) {
+      m_liveApplyTimer.StartOnce(350);  // debounce sliders and spinners
+      return;
+    }
+  }
+}
+
+void options::OnLiveApplyTimer(wxTimerEvent&) {
+  if (!IsShown()) return;
+  wxCommandEvent ev(wxEVT_BUTTON, ID_APPLY);
+  ev.SetEventObject(m_ApplyButton);
+  ApplyChanges(ev);
+  if (m_liveHint) {
+    m_liveHint->SetLabel(_("Applied."));
+    CallAfter([this]() {
+      wxTimer* t = new wxTimer();
+      t->Bind(wxEVT_TIMER, [this, t](wxTimerEvent&) {
+        UpdateLiveHint();
+        t->Stop();
+        CallAfter([t]() { delete t; });
+      });
+      t->StartOnce(1200);
+    });
+  }
+}
+
+void options::UpdateLiveHint() {
+  if (!m_liveHint) return;
+  bool live = m_livePages.count(CurrentSubPage()) > 0;
+  m_liveHint->SetLabel(
+      live ? _("Changes on this page apply immediately.")
+           : _("Changes on this page take effect when you press Apply or "
+               "OK."));
+  m_liveHint->SetForegroundColour(ui_theme::Get(ui_theme::Color::TextMuted));
+  m_liveHint->GetParent()->Layout();
+}
+
 options::options(wxWindow* parent, OptionsCallbacks callbacks, wxWindowID id,
                  const wxString& caption, const wxPoint& pos,
                  const wxSize& size, long style)
@@ -1488,6 +1685,8 @@ options::options(wxWindow* parent, OptionsCallbacks callbacks, wxWindowID id,
 }
 
 options::~options() {
+  if (m_liveFilter) wxEvtHandler::RemoveFilter(m_liveFilter.get());
+  m_liveApplyTimer.Stop();
   wxNotebook* nb =
       dynamic_cast<wxNotebook*>(m_pListbook->GetPage(m_pageCharts));
   if (nb)
@@ -6045,7 +6244,8 @@ void options::CreateControls() {
   int flags = 0;
 
 #ifdef OCPN_OPTIONS_USE_LISTBOOK
-  flags = wxLB_TOP;
+  // UI refresh: a text sidebar on the left instead of a row of big icons.
+  flags = wxLB_LEFT;
   m_pListbook = new wxListbook(itemDialog1, ID_NOTEBOOK, wxDefaultPosition,
                                wxSize(-1, -1), flags);
   m_pListbook->Connect(wxEVT_COMMAND_LISTBOOK_PAGE_CHANGED,
@@ -6069,7 +6269,12 @@ void options::CreateControls() {
 
   CreateListbookIcons();
 
+#ifndef OCPN_OPTIONS_USE_LISTBOOK
   m_pListbook->SetImageList(m_topImgList);
+#else
+  // Sidebar: slightly larger text so the sections read as navigation.
+  m_pListbook->GetListView()->SetFont(GetFont().Scaled(1.15f));
+#endif
 
   // UI refresh: search across all pages. The results list takes the book's
   // place in the sizer while a search is active.
@@ -6080,8 +6285,12 @@ void options::CreateControls() {
                      border_size);
 
   m_OK_Cancel_Apply_buttons = new wxBoxSizer(wxHORIZONTAL);
-  itemBoxSizer2->Add(m_OK_Cancel_Apply_buttons, 0, wxALIGN_RIGHT | wxALL,
-                     border_size);
+  auto* bottomRow = new wxBoxSizer(wxHORIZONTAL);
+  m_liveHint = new wxStaticText(itemDialog1, wxID_ANY, "");
+  bottomRow->Add(m_liveHint, 1, wxALIGN_CENTER_VERTICAL | wxLEFT,
+                 4 * border_size + GetCharWidth());
+  bottomRow->Add(m_OK_Cancel_Apply_buttons, 0, wxALIGN_CENTER_VERTICAL);
+  itemBoxSizer2->Add(bottomRow, 0, wxEXPAND | wxALL, border_size);
 
   m_OKButton = new wxButton(itemDialog1, xID_OK, _("Ok"));
   m_OKButton->SetDefault();
@@ -6158,6 +6367,11 @@ void options::CreateControls() {
   //      PlugIns can add panels, too
   if (g_pi_manager) g_pi_manager->NotifySetupOptions();
 
+#ifndef __ANDROID__
+  SetupBasicAdvanced();
+  SetupLiveApply();
+#endif
+
   OnColorChange();
   SetColorScheme(static_cast<ColorScheme>(0));
 
@@ -6210,13 +6424,8 @@ void options::SetColorScheme(ColorScheme cs) {
   lv->SetBackgroundColour(GetBackgroundColour());
   OnColorChange();  // text colour too, or labels vanish in dark schemes
 
-  if (m_cs != cs) {
-    delete m_topImgList;
-    CreateListbookIcons();
-    m_pListbook->SetImageList(m_topImgList);
-
-    m_cs = cs;
-  }
+  // UI refresh: the sidebar is text-only, so no per-scheme icon rebuild.
+  m_cs = cs;
 
 #endif
 
@@ -9777,19 +9986,23 @@ void CanvasConfigSelect::OnPaint(wxPaintEvent& event) {
   dc.SetBrush(wxBrush(GetBackgroundColour()));
   dc.DrawRectangle(GetVirtualSize());
 
-  if (m_bSelected) {
-    dc.SetBrush(wxBrush(m_boxColour));
-    dc.SetPen(wxPen(
-        wxSystemSettings::GetColour(wxSystemColour::wxSYS_COLOUR_HIGHLIGHT),
-        3));
-    dc.DrawRoundedRectangle(0, 0, width - 1, height - 1, height / 10);
-  } else {
-    dc.SetBrush(wxBrush(m_boxColour));
-    dc.SetPen(wxPen(
-        wxSystemSettings::GetColour(wxSystemColour::wxSYS_COLOUR_HIGHLIGHT),
-        3));
-    dc.DrawRoundedRectangle(0, 0, width - 1, height - 1, height / 10);
-  }
+  // Dark schemes: system highlight blue and the white layout pictures were
+  // the brightest things on a night screen, so use UI tokens and tint.
+  const bool dark = ui_theme::IsDark();
+  wxColour accent =
+      dark ? ui_theme::Get(ui_theme::Color::Accent)
+           : wxSystemSettings::GetColour(wxSystemColour::wxSYS_COLOUR_HIGHLIGHT);
+  wxColour box = m_boxColour;
+  if (dark)
+    box = m_bSelected ? accent : ui_theme::Get(ui_theme::Color::SurfaceRaised);
+  dc.SetBrush(wxBrush(box));
+  dc.SetPen(wxPen(accent, 3));
+  dc.DrawRoundedRectangle(0, 0, width - 1, height - 1, height / 10);
 
-  dc.DrawBitmap(m_bmpNormal, m_borderWidth, m_borderWidth, false);
+  if (ui_theme::IsNight()) {
+    wxBitmap tinted = ocpnStyle::Style::TintBitmapForNight(m_bmpNormal);
+    dc.DrawBitmap(tinted, m_borderWidth, m_borderWidth, true);
+  } else {
+    dc.DrawBitmap(m_bmpNormal, m_borderWidth, m_borderWidth, false);
+  }
 }

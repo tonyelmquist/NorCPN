@@ -27,6 +27,7 @@
 #ifndef SETTINGS_SEARCH_H_
 #define SETTINGS_SEARCH_H_
 
+#include <functional>
 #include <vector>
 
 #include <wx/bookctrl.h>
@@ -45,6 +46,15 @@ struct SettingsSearchEntry {
   wxString where;    ///< "Display › Units", shown under the label
   int top_page;      ///< Index in the top-level book
   int sub_page;      ///< Index in the page's sub-notebook, or -1
+  /** Set for entries on a page currently hidden (Basic mode). */
+  wxWindow* hidden_page = nullptr;
+};
+
+/** A sub-page that is currently removed from its notebook (Basic mode). */
+struct HiddenSearchPage {
+  int top;          ///< Index of its top-level page
+  wxWindow* page;   ///< The sub-page window
+  wxString title;   ///< Its tab title
 };
 
 /**
@@ -58,11 +68,21 @@ public:
   wxWindow* GetResultsWindow() const;
   void FocusSearch();
 
+  /** Add a control at the right-hand end of the search row. */
+  void AddTrailing(wxWindow* w);
+
+  /**
+   * Let search find settings on hidden (advanced) pages. Revealing one calls
+   * show_all first, which must re-insert the pages.
+   */
+  void SetHiddenPages(std::function<std::vector<HiddenSearchPage>()> list,
+                      std::function<void()> show_all);
+
 private:
   void BuildIndex();
   void Filter();
   void ShowResults(bool show);
-  void Reveal(const SettingsSearchEntry& e);
+  void Reveal(const SettingsSearchEntry& entry);
   void OnHighlightTimer(wxTimerEvent&);
   void ClearHighlight();
 
@@ -74,6 +94,8 @@ private:
   wxTimer m_highlight_timer;
   wxWindow* m_highlighted;
   wxColour m_saved_bg;
+  std::function<std::vector<HiddenSearchPage>()> m_hidden_list;
+  std::function<void()> m_show_hidden;
 };
 
 #endif  // SETTINGS_SEARCH_H_

@@ -31,6 +31,7 @@
 
 #include <functional>
 #include <memory>
+#include <set>
 #include <vector>
 
 #include <wx/arrimpl.cpp>
@@ -46,6 +47,7 @@
 #include <wx/scrolwin.h>
 #include <wx/spinctrl.h>
 #include <wx/timectrl.h>
+#include <wx/timer.h>
 
 #ifdef __WXGTK__
 // wxTimePickerCtrl is completely broken in Gnome based desktop environments as
@@ -414,6 +416,30 @@ public:
   wxSize lastWindowSize;
   wxButton *m_ApplyButton, *m_OKButton, *m_CancelButton;
   SettingsSearchBar *m_searchBar = nullptr;
+
+  // --- UI refresh: Basic/Advanced and live apply ---------------------------
+  struct AdvancedPage {
+    int top;           ///< Top-level page index
+    wxWindow *page;    ///< Sub-page window
+    wxString title;    ///< Tab title
+    int index;         ///< Position in the sub-notebook when shown
+  };
+  std::vector<AdvancedPage> m_advancedPages;
+  bool m_showAdvanced = false;
+  wxCheckBox *m_showAdvancedCB = nullptr;
+  std::set<wxWindow *> m_livePages;  ///< Sub-pages whose edits apply live
+  wxTimer m_liveApplyTimer;
+  wxStaticText *m_liveHint = nullptr;
+  std::unique_ptr<wxEventFilter> m_liveFilter;
+  wxWindow *FindSubPage(int top, const wxString &title);
+  wxWindow *CurrentSubPage();
+  void SetupBasicAdvanced();
+  void SetShowAdvanced(bool show);
+  void SetupLiveApply();
+  void UpdateLiveHint();
+  void OnLiveApplyTimer(wxTimerEvent &);
+  /** Called by the live-apply event filter for a changed control. */
+  void OnLiveControlChanged(wxWindow *control);
 
   ChartGroupArray *m_pGroupArray;
   int m_groups_changed;

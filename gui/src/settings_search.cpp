@@ -215,6 +215,21 @@ wxWindow* SettingsSearchBar::GetResultsWindow() const {
 
 void SettingsSearchBar::FocusSearch() { m_search->SetFocus(); }
 
+void SettingsSearchBar::AddTrailing(wxWindow* w) {
+  // Row is [stretch][search][stretch]; put the control after the last
+  // stretch, so the search box stays centred.
+  GetSizer()->Add(w, wxSizerFlags().CenterVertical().Border(
+                         wxLEFT | wxRIGHT, GetCharWidth() * 2));
+  Layout();
+}
+
+void SettingsSearchBar::SetHiddenPages(
+    std::function<std::vector<HiddenSearchPage>()> list,
+    std::function<void()> show_all) {
+  m_hidden_list = std::move(list);
+  m_show_hidden = std::move(show_all);
+}
+
 void SettingsSearchBar::BuildIndex() {
   m_index.clear();
   for (size_t top = 0; top < m_book->GetPageCount(); top++) {
@@ -227,6 +242,16 @@ void SettingsSearchBar::BuildIndex() {
       }
     } else {
       Walk(page, top, -1, title, m_index);
+    }
+  }
+  if (m_hidden_list) {
+    for (const auto& h : m_hidden_list()) {
+      wxString where = CleanLabel(m_book->GetPageText(h.top)) + kSep +
+                       CleanLabel(h.title) + " " + _("(advanced)");
+      size_t first = m_index.size();
+      Walk(h.page, h.top, -1, where, m_index);
+      for (size_t i = first; i < m_index.size(); i++)
+        m_index[i].hidden_page = h.page;
     }
   }
 }
@@ -280,8 +305,17 @@ void SettingsSearchBar::ShowResults(bool show) {
   GetParent()->Layout();
 }
 
-void SettingsSearchBar::Reveal(const SettingsSearchEntry& e) {
+void SettingsSearchBar::Reveal(const SettingsSearchEntry& entry) {
+  // Copy: showing hidden pages rebuilds nothing, but keep it independent of
+  // m_index anyway.
+  SettingsSearchEntry e = entry;
   ShowResults(false);
+  if (e.hidden_page && m_show_hidden) {
+    m_show_hidden();  // Basic -> Advanced, re-inserting the page
+    if (auto* nb = dynamic_cast<wxBookCtrlBase*>(m_book->GetPage(e.top_page)))
+      e.sub_page = nb->FindPage(e.hidden_page);
+    m_index.clear();  // indices changed; rebuild on next search
+  }
   if ((int)m_book->GetSelection() != e.top_page)
     m_book->SetSelection(e.top_page);  // SetSelection: pages init on change
   if (e.sub_page >= 0) {
