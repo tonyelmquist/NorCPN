@@ -284,6 +284,10 @@ void InspectorPanel::Rebuild() {
   m_actions->Clear(true);
   auto add = [this](int id, const wxString& label) {
     auto* b = new wxButton(this, wxID_ANY, label);
+    if (ui_theme::IsTouch()) {
+      b->SetFont(GetFont().Scaled(ui_theme::TouchScale()));
+      b->SetMinSize(wxSize(-1, ui_theme::TouchTarget()));
+    }
     b->Bind(wxEVT_BUTTON, [this, id](wxCommandEvent&) { OnAction(id); });
     m_actions->Add(b, 0, wxRIGHT | wxBOTTOM, GetCharWidth());
     return b;

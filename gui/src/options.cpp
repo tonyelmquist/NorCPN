@@ -5881,7 +5881,11 @@ void options::CreatePanel_UI(size_t parent, int border_size,
 
   //  Mobile/Touchscreen checkboxes
   pMobile = new wxCheckBox(itemPanelFont, ID_MOBILEBOX,
-                           _("Enable Touchscreen interface"));
+                           _("Touch-friendly layout"));
+  pMobile->SetToolTip(
+      _("Finger-sized tools, MOB button and panels, and touch gestures. "
+        "Turned on automatically when a touchscreen is found at first "
+        "start."));
   miscOptions->Add(pMobile, 0, wxALL, border_size);
 
   pResponsive = new wxCheckBox(itemPanelFont, ID_REPONSIVEBOX,
@@ -6273,7 +6277,8 @@ void options::CreateControls() {
   m_pListbook->SetImageList(m_topImgList);
 #else
   // Sidebar: slightly larger text so the sections read as navigation.
-  m_pListbook->GetListView()->SetFont(GetFont().Scaled(1.15f));
+  m_pListbook->GetListView()->SetFont(
+      GetFont().Scaled(1.15f * ui_theme::TouchScale()));
 #endif
 
   // UI refresh: search across all pages. The results list takes the book's

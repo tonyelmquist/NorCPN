@@ -23,6 +23,7 @@
 
 #include "ui_theme.h"
 
+#include <fstream>
 #include <string>
 
 #include <wx/checkbox.h>
@@ -40,6 +41,8 @@
 
 #include "color_handler.h"
 #include "user_colors.h"
+#include "model/config_vars.h"
+#include "ocpn_platform.h"
 
 namespace ui_theme {
 
@@ -110,6 +113,34 @@ void ApplyRecursive(wxWindow* win) {
 }  // namespace
 
 wxColour Get(Color role) { return GetGlobalColor(TableName(role)); }
+
+bool IsTouch() { return g_btouch; }
+
+int TouchTarget() {
+  double dpmm = g_Platform ? g_Platform->GetDisplayDPmm() : 4.0;
+  return int(dpmm * (IsTouch() ? 10.0 : 7.0));
+}
+
+double TouchScale() { return IsTouch() ? 1.2 : 1.0; }
+
+bool DetectTouchscreen() {
+#if defined(__linux__) && !defined(__ANDROID__)
+  std::ifstream in("/proc/bus/input/devices");
+  std::string line;
+  while (std::getline(in, line)) {
+    if (line.rfind("N: Name=", 0) != 0) continue;
+    std::string name = line;
+    for (auto& ch : name) ch = std::tolower(static_cast<unsigned char>(ch));
+    if (name.find("touch") != std::string::npos ||
+        name.find("ft5406") != std::string::npos ||
+        name.find("raspberrypi-ts") != std::string::npos ||
+        name.find("goodix") != std::string::npos ||
+        name.find("ilitek") != std::string::npos)
+      return true;
+  }
+#endif
+  return false;
+}
 
 wxColour NightTint(const wxColour& c) {
   if (!IsNight() || !c.IsOk()) return c;

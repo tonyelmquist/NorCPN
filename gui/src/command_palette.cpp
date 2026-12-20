@@ -193,7 +193,9 @@ public:
 
 protected:
   wxCoord OnMeasureItem(size_t) const override {
-    return GetCharHeight() * 2 + 4;  // roomy rows; also good for touch
+    // Roomy rows; at least a finger's height in touch layout.
+    return wxMax(GetCharHeight() * 2 + 4,
+                 ui_theme::IsTouch() ? ui_theme::TouchTarget() : 0);
   }
 
   void OnDrawItem(wxDC& dc, const wxRect& rect, size_t n) const override {

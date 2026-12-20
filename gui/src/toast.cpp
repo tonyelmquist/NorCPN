@@ -53,6 +53,7 @@ public:
                    : level == toast::Level::kWarning ? ui_theme::Get(Color::Warning)
                                                      : ui_theme::Get(Color::Accent);
     SetBackgroundColour(back);
+    if (ui_theme::IsTouch()) SetFont(GetFont().Scaled(ui_theme::TouchScale()));
 
     auto* row = new wxBoxSizer(wxHORIZONTAL);
     auto* stripe = new wxPanel(this, wxID_ANY, wxDefaultPosition,

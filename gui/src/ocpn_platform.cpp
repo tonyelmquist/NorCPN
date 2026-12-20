@@ -1926,15 +1926,15 @@ double OCPNPlatform::GetToolbarScaleFactor(int GUIScaleFactor) {
 #else
   double premult = 1.0;
 
-  if (g_bresponsive) {
+  if (g_bresponsive || g_btouch) {  // NorCPN: touch = finger-size
     //  Get the basic size of a tool icon
     ocpnStyle::Style *style = g_StyleManager->GetCurrentStyle();
     wxSize style_tool_size = style->GetToolSize();
     double tool_size = style_tool_size.x;
 
     // unless overridden by user, we declare the "best" tool size
-    // to be roughly 9 mm square.
-    double target_size = 9.0;  // mm
+    // to be roughly 9 mm square (10 mm in touch layout).
+    double target_size = g_btouch ? 10.0 : 9.0;  // mm
 
     double basic_tool_size_mm = tool_size / GetDisplayDPmm();
     premult = target_size / basic_tool_size_mm;
@@ -1985,7 +1985,7 @@ double OCPNPlatform::GetCompassScaleFactor(int GUIScaleFactor) {
 #else
   double premult = 1.0;
 
-  if (g_bresponsive) {
+  if (g_bresponsive || g_btouch) {  // NorCPN: touch = finger-size
     ocpnStyle::Style *style = g_StyleManager->GetCurrentStyle();
     wxSize style_tool_size = style->GetToolSize();
     double compass_size = style_tool_size.x;

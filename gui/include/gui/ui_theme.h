@@ -91,6 +91,21 @@ void Apply(wxWindow* root);
  */
 wxColour NightTint(const wxColour& c);
 
+/** Touch-friendly layout is on (Settings › User Interface). */
+bool IsTouch();
+
+/** Minimum touch target in pixels: ~10 mm when touch, ~7 mm otherwise. */
+int TouchTarget();
+
+/** Scale for text and spacing in NorCPN panels: 1.0, or ~1.2 for touch. */
+double TouchScale();
+
+/**
+ * Best-effort touchscreen detection (Linux: an input device that looks like
+ * a touchscreen, e.g. the Raspberry Pi display). Used on first start.
+ */
+bool DetectTouchscreen();
+
 }  // namespace ui_theme
 
 #endif  // UI_THEME_H_

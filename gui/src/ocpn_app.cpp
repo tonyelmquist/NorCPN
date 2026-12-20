@@ -185,6 +185,7 @@ void gdk_window_set_override_redirect(GdkWindow *window,
 #include "udev_rule_mgr.h"
 #include "user_colors.h"
 #include "wiz_ui.h"
+#include "ui_theme.h"
 
 #ifdef ocpnUSE_GL
 #include "gl_chart_canvas.h"
@@ -1097,6 +1098,9 @@ bool MyApp::OnInit() {
   //  Is this the first run after a clean installation?
   if (!n_NavMessageShown) {
     g_bFirstRun = true;
+    // NorCPN: a touchscreen (e.g. Raspberry Pi display) gets the touch
+    // layout from the start; it can be turned off in Settings.
+    if (ui_theme::DetectTouchscreen()) g_btouch = true;
   }
 
   //  Now we can set the locale

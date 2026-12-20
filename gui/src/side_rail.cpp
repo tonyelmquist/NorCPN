@@ -52,7 +52,7 @@ void SideRail::Layout() {
   // MOB: full rail width minus a margin, a little taller than wide, so it
   // reads as a distinct, larger target than any tool. Never smaller than
   // ~9 mm, which is a reasonable gloved-finger target.
-  int minSide = wxMax(40, int(9 * mm));
+  int minSide = wxMax(40, int((ui_theme::IsTouch() ? 12 : 9) * mm));
   int w = wxMax(minSide, toolW);
   int h = w * 5 / 4;
   int margin = wxMax(4, int(1.2 * mm));

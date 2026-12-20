@@ -18,6 +18,13 @@ sleep 1
 if [ -n "$FIXTURES" ]; then
   mkdir -p ~/.opencpn && cp /src/docker-pi/fixtures/navobj.xml ~/.opencpn/
 fi
+# TOUCH=1: start with the touch-friendly layout
+if [ -n "$TOUCH" ]; then
+  mkdir -p ~/.opencpn && printf '[Settings]\nMobileTouch=1\n' > ~/.opencpn/opencpn.conf
+fi
+# The welcome tour would cover the chart in every (always first-run) test;
+# TOUR=1 to see it.
+[ -z "$TOUR" ] && export NORCPN_NO_TOUR=1
 opencpn > "$out/opencpn.log" 2>&1 &
 sleep 20
 
