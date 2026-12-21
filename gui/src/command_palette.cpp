@@ -34,6 +34,12 @@
 #include <wx/vlbox.h>
 
 #include "model/idents.h"
+#include "model/route.h"
+#include "model/route_point.h"
+#include "model/routeman.h"
+#include "model/track.h"
+#include "chcanv.h"
+#include "inspector_panel.h"
 #include "autopilot_panel.h"
 #include "hotkeys_dlg.h"
 #include "pluginmanager.h"
@@ -190,6 +196,60 @@ std::vector<PaletteCommand> BuildCommands(wxWindow* target) {
       add(label, _("Plugins"), "", t->longHelp, post(t->id));
     }
   }
+
+  // Places: every named route, mark and track. Picking one shows it in the
+  // inspector and brings it into view.
+  auto canvas = []() {
+    wxFrame* f = top_frame::Get();
+    return f ? dynamic_cast<ChartCanvas*>(
+                   top_frame::Get()->GetPrimaryCanvasWindow())
+             : nullptr;
+  };
+  auto place = [&cmds](const wxString& label, const wxString& cat,
+                       std::function<void()> fn) {
+    PaletteCommand c{label, cat, "", "", std::move(fn)};
+    c.place = true;
+    cmds.push_back(std::move(c));
+  };
+  if (pRouteList) {
+    for (Route* r : *pRouteList) {
+      if (!r || !r->IsListed() || r->GetName().IsEmpty()) continue;
+      wxString guid = r->m_GUID;
+      place(r->GetName(), _("Route"), [canvas, guid]() {
+        Route* r = g_pRouteMan ? g_pRouteMan->FindRouteByGUID(guid) : nullptr;
+        ChartCanvas* cc = canvas();
+        if (!r || !cc) return;
+        InspectorPanel::ShowRoute(cc, r);
+        InspectorPanel::BringIntoView();
+      });
+    }
+  }
+  if (pWayPointMan && pWayPointMan->GetWaypointList()) {
+    for (RoutePoint* p : *pWayPointMan->GetWaypointList()) {
+      // Free-standing marks; route waypoints are found through their route.
+      if (!p || p->m_bIsInRoute || !p->IsListed() || p->GetName().IsEmpty())
+        continue;
+      wxString guid = p->m_GUID;
+      place(p->GetName(), _("Mark"), [canvas, guid]() {
+        RoutePoint* p = pWayPointMan->FindRoutePointByGUID(guid);
+        ChartCanvas* cc = canvas();
+        if (!p || !cc) return;
+        InspectorPanel::ShowMark(cc, p);
+        InspectorPanel::BringIntoView();
+      });
+    }
+  }
+  for (Track* t : g_TrackList) {
+    if (!t || !t->IsListed()) continue;
+    wxString guid = t->m_GUID;
+    place(t->GetName(true), _("Track"), [canvas, guid]() {
+      Track* t = g_pRouteMan ? g_pRouteMan->FindTrackByGUID(guid) : nullptr;
+      ChartCanvas* cc = canvas();
+      if (!t || !cc) return;
+      InspectorPanel::ShowTrack(cc, t);
+      InspectorPanel::BringIntoView();
+    });
+  }
   return cmds;
 }
 
@@ -310,7 +370,7 @@ CommandPalette::CommandPalette(wxWindow* parent,
   auto* box = new wxBoxSizer(wxVERTICAL);
   m_search = new wxTextCtrl(this, wxID_ANY, "", wxDefaultPosition,
                             wxSize(cw * 60, ch * 2), wxTE_PROCESS_ENTER);
-  m_search->SetHint(_("Type a command, e.g. \"quilting\" or \"night\""));
+  m_search->SetHint(_("Search commands and places, e.g. \"night\""));
   wxFont f = m_search->GetFont();
   f.SetPointSize(f.GetPointSize() + 2);
   m_search->SetFont(f);
@@ -346,8 +406,11 @@ void CommandPalette::Filter() {
   wxString q = m_search->GetValue();
   std::vector<std::pair<int, const PaletteCommand*>> scored;
   for (const auto& c : m_all) {
-    int s = std::max({MatchScore(q, c.label) * 2, MatchScore(q, c.category),
-                      MatchScore(q, c.keywords)});
+    if (c.place && q.IsEmpty()) continue;
+    int s = c.place ? MatchScore(q, c.label) * 2
+                    : std::max({MatchScore(q, c.label) * 2,
+                                MatchScore(q, c.category),
+                                MatchScore(q, c.keywords)});
     if (s > 0) scored.push_back({s, &c});
   }
   std::stable_sort(scored.begin(), scored.end(),

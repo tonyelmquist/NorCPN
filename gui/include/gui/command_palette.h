@@ -42,6 +42,9 @@ struct PaletteCommand {
   wxString shortcut;  ///< Hotkey hint, e.g. "O"; may be empty
   wxString keywords;  ///< Extra search terms, not displayed
   std::function<void()> run;
+  /** A route, mark or track rather than a command: matched on its name
+   * only, and only once something is typed. */
+  bool place = false;
 };
 
 /**

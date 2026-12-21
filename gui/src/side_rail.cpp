@@ -98,6 +98,19 @@ void SideRail::Layout() {
 
   // Autopilot chip: only on the rail, and only once pypilot is in use
   // (connected now, or a server was chosen).
+  // Search pill: centred over the chart beside the rail, near the top.
+  m_searchRect = wxRect();
+  int cw = m_canvas->GetCharWidth();
+  int left = m_railRect.width;
+  int avail = cs.x - left;
+  int sw = wxMin(cw * 50, avail - 2 * cw * 12);  // clear of the compass
+  if (sw >= cw * 26 && !g_PrintingInProgress) {
+    int sh = wxMax(int(11 * mm), cw * 11 / 2);  // mockup: 44 px at 96 dpi
+    if (ui_theme::IsTouch()) sh = wxMax(sh, ui_theme::TouchTarget());
+    m_searchRect = wxRect(left + (avail - sw) / 2, wxMax(6, int(2.5 * mm)),
+                          sw, sh);
+  }
+
   m_apKey = AutopilotKey();
   m_apRect = wxRect();
   if (m_railRect.width > 0 && !m_apKey.IsEmpty()) {
@@ -193,20 +206,106 @@ void SideRail::Draw(ocpnDC& dc, double s) {
   dc.DrawText("MOB", cx - tw / 2, b.y + b.height * 0.66 - th / 2);
 }
 
+void SideRail::DrawSearch(ocpnDC& dc, double s) {
+  if (m_searchRect.IsEmpty()) return;
+  wxRect b(m_searchRect.x * s, m_searchRect.y * s, m_searchRect.width * s,
+           m_searchRect.height * s);
+  int radius = b.height * 0.28;
+
+  // Raised surface over the chart, as the mockup's white pill; in dusk and
+  // night the surface tokens go dark/red with everything else.
+  wxColour face = ui_theme::Get(Color::SurfaceRaised);
+  wxColour muted = ui_theme::Get(Color::TextMuted);
+  wxColour text = ui_theme::Get(Color::Text);
+  wxColour edge = m_searchHover ? ui_theme::Get(Color::Accent)
+                                : ui_theme::Get(Color::Border);
+  // A drop shadow: a darker plate a couple of pixels below (opaque: the
+  // software renderer has no alpha).
+  wxColour shade = ui_theme::Get(Color::Border).ChangeLightness(80);
+  dc.SetPen(*wxTRANSPARENT_PEN);
+  dc.SetBrush(wxBrush(shade));
+  dc.DrawRoundedRectangle(b.x, b.y + 2 * s, b.width, b.height, radius);
+  dc.SetPen(wxPen(edge, wxMax(1, int(s))));
+  dc.SetBrush(wxBrush(face));
+  dc.DrawRoundedRectangle(b.x, b.y, b.width, b.height, radius);
+
+  // Magnifier.
+  int pad = b.height * 0.32;
+  int r = b.height * 0.15;
+  int gx = b.x + pad + r, gy = b.y + b.height / 2 - r / 3;
+  dc.SetPen(wxPen(text, wxMax(2, int(b.height / 22))));
+  dc.SetBrush(*wxTRANSPARENT_BRUSH);
+  dc.DrawCircle(gx, gy, r);
+  dc.DrawLine(gx + r * 7 / 10, gy + r * 7 / 10, gx + r * 3 / 2, gy + r * 3 / 2);
+
+  // Keycap hint on the right.
+#ifdef __WXOSX__
+  wxString key = wxString::FromUTF8("\xE2\x8C\x98K");
+#else
+  wxString key = "Ctrl+K";
+#endif
+  wxFont kf(wxFontInfo(wxSize(0, wxMax(9, int(b.height * 0.27))))
+                .Family(wxFONTFAMILY_SWISS)
+                .Bold());
+  dc.SetFont(kf);
+  wxCoord kw, kh;
+  dc.GetTextExtent(key, &kw, &kh);
+  int capW = kw + b.height * 0.3, capH = kh + b.height * 0.12;
+  int capX = b.GetRight() - pad * 2 / 3 - capW;
+  int capY = b.y + (b.height - capH) / 2;
+  dc.SetPen(*wxTRANSPARENT_PEN);
+  dc.SetBrush(wxBrush(ui_theme::Get(Color::Surface)));
+  dc.DrawRoundedRectangle(capX, capY, capW, capH, capH * 0.25);
+  dc.SetTextForeground(text);
+  dc.DrawText(key, capX + (capW - kw) / 2, capY + (capH - kh) / 2);
+
+  // Placeholder text, shortened to fit between the glass and the keycap.
+  wxFont f(wxFontInfo(wxSize(0, wxMax(10, int(b.height * 0.32))))
+               .Family(wxFONTFAMILY_SWISS));
+  dc.SetFont(f);
+  dc.SetTextForeground(muted);
+  int tx = gx + r * 2 + pad * 2 / 3;
+  int room = capX - tx - pad / 2;
+  wxString label = _("Search commands and places…");
+  wxCoord tw, th;
+  dc.GetTextExtent(label, &tw, &th);
+  if (tw > room) {
+    label = _("Search…");
+    dc.GetTextExtent(label, &tw, &th);
+  }
+  if (tw <= room) dc.DrawText(label, tx, b.y + (b.height - th) / 2);
+}
+
 void SideRail::DrawDC(ocpnDC& dc) {
   Layout();
   Draw(dc, 1.0);
   DrawAutopilot(dc, 1.0);
+  DrawSearch(dc, 1.0);
 }
 
 void SideRail::DrawGL(ocpnDC& gldc, double displayScale) {
   Layout();
   Draw(gldc, displayScale);
   DrawAutopilot(gldc, displayScale);
+  DrawSearch(gldc, displayScale);
 }
 
 bool SideRail::MouseEvent(wxMouseEvent& event) {
   wxPoint p = event.GetPosition();
+  bool inSearch = m_searchRect.Contains(p);
+  if (inSearch != m_searchHover) {
+    m_searchHover = inSearch;
+    m_canvas->Refresh(false);
+  }
+  if (inSearch) {
+    m_canvas->SetCursor(wxCursor(wxCURSOR_HAND));
+    if (event.LeftUp()) {
+      wxCommandEvent evt(wxEVT_MENU, ID_MENU_COMMAND_PALETTE);
+      wxWindow* top = wxGetTopLevelParent(m_canvas);
+      if (top) wxPostEvent(top, evt);
+    }
+    return true;  // never pan or select the chart under the pill
+  }
   bool inMob = m_mobRect.Contains(p);
   bool inRail = m_railRect.Contains(p);
   bool inAp = m_apRect.Contains(p);

@@ -48,6 +48,8 @@ public:
   /** Re-colour after a day/dusk/night change. */
   static void ApplyColorScheme();
   static bool IsInspectorShown();
+  /** Pan/zoom the chart so the object shown is in view. */
+  static void BringIntoView();
 
 private:
   explicit InspectorPanel(wxWindow* parent);

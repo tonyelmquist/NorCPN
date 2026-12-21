@@ -246,6 +246,14 @@ void InspectorPanel::HideInspector() {
   top_frame::Get()->RefreshAllCanvas(false);
 }
 
+void InspectorPanel::BringIntoView() {
+  InspectorPanel* p = Get(false);
+  if (!p || !p->m_canvas) return;
+  p->OnAction(p->m_kind == Kind::kRoute || p->m_kind == Kind::kTrack
+                  ? kActZoom
+                  : kActCenter);
+}
+
 bool InspectorPanel::IsInspectorShown() {
   InspectorPanel* p = Get(false);
   return p && g_pauimgr->GetPane(p).IsShown();

@@ -49,6 +49,9 @@ public:
 private:
   void Draw(ocpnDC& dc, double scale);
   void DrawAutopilot(ocpnDC& dc, double scale);
+  /** The "Search commands and places" pill at the top of the chart; opens
+   * the command palette. */
+  void DrawSearch(ocpnDC& dc, double scale);
   /** What the autopilot chip shows; repaint only when it changes. */
   wxString AutopilotKey() const;
 
@@ -56,6 +59,8 @@ private:
   wxRect m_railRect;
   wxRect m_mobRect;
   wxRect m_apRect;  ///< Autopilot chip above MOB; empty when not shown
+  wxRect m_searchRect;  ///< Search pill; empty when the chart is too narrow
+  bool m_searchHover = false;
   bool m_mobPressed = false;
   bool m_apPressed = false;
   int m_apListener = 0;
