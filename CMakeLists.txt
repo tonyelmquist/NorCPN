@@ -848,6 +848,7 @@ set(GUI_HDRS
     ${GUI_HDR_DIR}/hotkeys_dlg.h
     ${GUI_HDR_DIR}/command_palette.h
     ${GUI_HDR_DIR}/settings_search.h
+    ${GUI_HDR_DIR}/nav_card.h
     ${GUI_HDR_DIR}/side_rail.h
     ${GUI_HDR_DIR}/autopilot_panel.h
     ${GUI_HDR_DIR}/pypilot_client.h
@@ -985,6 +986,7 @@ set(GUI_SRC
     ${GUI_SRC_DIR}/hotkeys_dlg.cpp
     ${GUI_SRC_DIR}/command_palette.cpp
     ${GUI_SRC_DIR}/settings_search.cpp
+    ${GUI_SRC_DIR}/nav_card.cpp
     ${GUI_SRC_DIR}/side_rail.cpp
     ${GUI_SRC_DIR}/autopilot_panel.cpp
     ${GUI_SRC_DIR}/pypilot_client.cpp

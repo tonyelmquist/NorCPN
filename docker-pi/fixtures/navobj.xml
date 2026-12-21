@@ -17,4 +17,15 @@
       <trkpt lat="-4.6" lon="2.2"><time>2026-12-19T15:00:00Z</time></trkpt>
     </trkseg>
   </trk>
+  <rte>
+    <name>Harbour run</name>
+    <extensions>
+      <opencpn:guid>22222222-3333-4444-5555-666666666666</opencpn:guid>
+      <opencpn:viz>1</opencpn:viz>
+    </extensions>
+    <rtept lat="-2.0" lon="-8.0"><name>Red Buoy 4</name><extensions><opencpn:guid>22222222-0000-0000-0000-000000000001</opencpn:guid></extensions></rtept>
+    <rtept lat="-1.0" lon="-5.0"><name>North Point</name><extensions><opencpn:guid>22222222-0000-0000-0000-000000000002</opencpn:guid></extensions></rtept>
+    <rtept lat="-2.5" lon="-2.0"><name>Island Passage</name><extensions><opencpn:guid>22222222-0000-0000-0000-000000000003</opencpn:guid></extensions></rtept>
+    <rtept lat="-1.5" lon="1.0"><name>Anchorage</name><extensions><opencpn:guid>22222222-0000-0000-0000-000000000004</opencpn:guid></extensions></rtept>
+  </rte>
 </gpx>

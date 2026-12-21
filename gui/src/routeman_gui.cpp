@@ -70,7 +70,8 @@ RoutemanDlgCtx RoutemanGui::GetDlgCtx() {
   ctx.confirm_delete_ais_mob = []() { return ConfirmDeleteAisMob(); };
   ctx.get_global_colour = [](wxString c) { return GetGlobalColor(c); };
   ctx.show_with_fresh_fonts = [] {
-    if (console && !g_bhide_route_console) console->ShowWithFreshFonts();
+    // NorCPN: the chart's navigation card (nav_card.cpp) shows the active
+    // leg instead of the legacy console window.
   };
   ctx.clear_console_background = []() {
     console->GetCDI()->ClearBackground();

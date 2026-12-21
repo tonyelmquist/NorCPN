@@ -25,6 +25,8 @@
 #include <wx/gdicmn.h>
 #include <wx/string.h>
 
+#include "nav_card.h"
+
 class ChartCanvas;
 class ocpnDC;
 class wxMouseEvent;
@@ -46,6 +48,10 @@ public:
   /** Returns true when the event was over the rail or MOB button. */
   bool MouseEvent(wxMouseEvent& event);
 
+  /** Once a second: refresh the navigation card's figures, repainting the
+   * chart only if they changed. */
+  void Tick();
+
 private:
   void Draw(ocpnDC& dc, double scale);
   void DrawAutopilot(ocpnDC& dc, double scale);
@@ -61,6 +67,7 @@ private:
   wxRect m_apRect;  ///< Autopilot chip above MOB; empty when not shown
   wxRect m_searchRect;  ///< Search pill; empty when the chart is too narrow
   bool m_searchHover = false;
+  NavCard m_navCard;  ///< "Active leg" card, top-left of the chart
   bool m_mobPressed = false;
   bool m_apPressed = false;
   int m_apListener = 0;

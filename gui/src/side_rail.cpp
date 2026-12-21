@@ -98,17 +98,27 @@ void SideRail::Layout() {
 
   // Autopilot chip: only on the rail, and only once pypilot is in use
   // (connected now, or a server was chosen).
-  // Search pill: centred over the chart beside the rail, near the top.
-  m_searchRect = wxRect();
+  // Navigation card in the top-left corner beside the rail, then the
+  // search pill: centred over the chart, but right of the card if needed.
   int cw = m_canvas->GetCharWidth();
   int left = m_railRect.width;
+  int top = wxMax(6, int(2.5 * mm));
+  int gap = wxMax(6, int(2.5 * mm));
+  m_navCard.Layout(wxPoint(left + gap, top), cw);
+  const wxRect& card = m_navCard.GetRect();
+
+  m_searchRect = wxRect();
   int avail = cs.x - left;
   int sw = wxMin(cw * 50, avail - 2 * cw * 12);  // clear of the compass
   if (sw >= cw * 26 && !g_PrintingInProgress) {
     int sh = wxMax(int(11 * mm), cw * 11 / 2);  // mockup: 44 px at 96 dpi
     if (ui_theme::IsTouch()) sh = wxMax(sh, ui_theme::TouchTarget());
-    m_searchRect = wxRect(left + (avail - sw) / 2, wxMax(6, int(2.5 * mm)),
-                          sw, sh);
+    int sx = left + (avail - sw) / 2;
+    if (!card.IsEmpty() && sx < card.GetRight() + gap) {
+      sx = card.GetRight() + gap;
+      sw = wxMin(sw, cs.x - cw * 12 - sx);  // still clear of the compass
+    }
+    if (sw >= cw * 26) m_searchRect = wxRect(sx, top, sw, sh);
   }
 
   m_apKey = AutopilotKey();
@@ -281,6 +291,11 @@ void SideRail::DrawDC(ocpnDC& dc) {
   Draw(dc, 1.0);
   DrawAutopilot(dc, 1.0);
   DrawSearch(dc, 1.0);
+  m_navCard.Draw(dc, 1.0);
+}
+
+void SideRail::Tick() {
+  if (m_navCard.Update()) m_canvas->Refresh(false);
 }
 
 void SideRail::DrawGL(ocpnDC& gldc, double displayScale) {
@@ -288,6 +303,7 @@ void SideRail::DrawGL(ocpnDC& gldc, double displayScale) {
   Draw(gldc, displayScale);
   DrawAutopilot(gldc, displayScale);
   DrawSearch(gldc, displayScale);
+  m_navCard.Draw(gldc, displayScale);
 }
 
 bool SideRail::MouseEvent(wxMouseEvent& event) {
@@ -305,6 +321,11 @@ bool SideRail::MouseEvent(wxMouseEvent& event) {
       if (top) wxPostEvent(top, evt);
     }
     return true;  // never pan or select the chart under the pill
+  }
+  if (m_navCard.GetRect().Contains(p)) {
+    m_canvas->SetCursor(wxCursor(wxCURSOR_HAND));
+    if (event.LeftUp()) NavCard::OnClick(m_canvas);
+    return true;
   }
   bool inMob = m_mobRect.Contains(p);
   bool inRail = m_railRect.Contains(p);

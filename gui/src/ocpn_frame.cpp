@@ -117,6 +117,7 @@
 #include "chart_ctx_factory.h"
 #include "chartdb.h"
 #include "chcanv.h"
+#include "side_rail.h"
 #include "tc_win.h"
 #include "cm93.h"
 #include "color_handler.h"
@@ -5859,6 +5860,9 @@ void MyFrame::OnFrameTimer1(wxTimerEvent &event) {
     //            console->Raise();
     console->RefreshConsoleData();
   }
+  // NorCPN: the navigation card on the chart replaces the console.
+  if (ChartCanvas* cc = GetPrimaryCanvas())
+    if (SideRail* rail = cc->GetSideRail()) rail->Tick();
 
   //  This little hack fixes a problem seen with some UniChrome OpenGL drivers
   //  We need a deferred resize to get glDrawPixels() to work right.
