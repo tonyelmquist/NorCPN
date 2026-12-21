@@ -6862,7 +6862,13 @@ void ChartCanvas::ScaleBarDraw(ocpnDC &dc) {
     dc.DrawLine(x_origin + l1, y_origin, x_origin + l1, y_origin - 12);
 
     if (!m_pgridFont) SetupGridFont();
-    dc.SetFont(*m_pgridFont);
+    // OpenGL draws in physical pixels: scale the label with the bar, or it
+    // comes out half size on Retina screens.
+    wxFont barFont = *m_pgridFont;
+    if (g_bopengl && GetContentScaleFactor() > 1.0)
+      barFont.SetPointSize(
+          int(barFont.GetPointSize() * GetContentScaleFactor() + 0.5));
+    dc.SetFont(barFont);
     dc.SetTextForeground(GetGlobalColor("UITXT"));
     int w, h;
     dc.GetTextExtent(s, &w, &h);

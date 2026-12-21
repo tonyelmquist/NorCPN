@@ -1073,7 +1073,9 @@ void Piano::FormatChips() {
   int right = int(m_parentCanvas->GetClientSize().x * sf * 0.9);
   if (MUIBar *mui = m_parentCanvas->GetMUIBar()) {
     wxRect r = mui->GetRect();
-    if (r.width > 0) right = wxMin(right, r.x - gap);
+    // The bar's rect is in logical (canvas) units; chips are in display
+    // units, which differ on Retina with OpenGL.
+    if (r.width > 0) right = wxMin(right, int(r.x * sf) - gap);
   }
 
   m_chips.clear();

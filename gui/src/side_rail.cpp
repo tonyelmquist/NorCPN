@@ -187,7 +187,7 @@ void SideRail::DrawAutopilot(ocpnDC& dc, double s) {
   dc.DrawRoundedRectangle(b.x, b.y, b.width, b.height, 6 * s);
 
   int cx = b.x + b.width / 2;
-  wxFont small(wxFontInfo(wxMax(7, int(m_apRect.width * 0.17)))
+  wxFont small(wxFontInfo(wxMax(7, int(m_apRect.width * 0.17 * s)))
                    .Family(wxFONTFAMILY_SWISS)
                    .Bold());
   dc.SetFont(small);
@@ -240,7 +240,7 @@ void SideRail::Draw(ocpnDC& dc, double s) {
   dc.SetBrush(*wxTRANSPARENT_BRUSH);
   dc.DrawCircle(cx, cy, ringR);
 
-  wxFont font(wxFontInfo(wxMax(8, int(m_mobRect.width * 0.2)))
+  wxFont font(wxFontInfo(wxMax(8, int(m_mobRect.width * 0.2 * s)))
                   .Family(wxFONTFAMILY_SWISS)
                   .Bold());
   dc.SetFont(font);
