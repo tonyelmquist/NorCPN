@@ -1,6 +1,9 @@
 <styles>
     <style name="MUI_flat" sysname="MUI_flat">
         <graphics-file name="toolicons_traditional.png" />
+        <!-- NorCPN: the chart bar is floating chips; the chart shows
+             between them. -->
+        <chart-status-window transparent="true"/>
         <active-route>
             <font-color r="50" g="240" b="50" />
             <text-background-location x="660" y="260" width="111" height="43" />

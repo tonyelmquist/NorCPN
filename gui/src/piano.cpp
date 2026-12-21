@@ -27,6 +27,7 @@
 #include <wx/wx.h>
 #endif
 #include <wx/arrimpl.cpp>
+#include <wx/filename.h>
 #include <algorithm>
 #include "model/config_vars.h"
 #include "model/gui_vars.h"
@@ -42,6 +43,9 @@
 #include "ocpn_plugin.h"
 #include "piano.h"
 #include "styles.h"
+#include "side_rail.h"
+#include "mui_bar.h"
+#include "ui_theme.h"
 
 #ifdef __ANDROID__
 #include "qdebug.h"
@@ -112,6 +116,17 @@ void Piano::Paint(int y, wxDC &dc, wxDC *shapeDC) {
 }
 
 void Piano::Paint(int y, ocpnDC &dc, wxDC *shapeDC) {
+  DrawChips(dc, y);
+  if (shapeDC) {
+    shapeDC->SetBackground(*wxBLACK_BRUSH);
+    shapeDC->SetBrush(*wxWHITE_BRUSH);
+    shapeDC->SetPen(*wxWHITE_PEN);
+    shapeDC->Clear();
+    for (const wxRect &r : KeyRect)
+      shapeDC->DrawRoundedRectangle(r.x, r.y + y, r.width, r.height,
+                                    r.height * 0.28);
+  }
+  return;
   if (shapeDC) {
     shapeDC->SetBackground(*wxBLACK_BRUSH);
     shapeDC->SetBrush(*wxWHITE_BRUSH);
@@ -349,7 +364,11 @@ void Piano::BuildGLTexture() {
 #endif
 }
 
-void Piano::DrawGL(int off) { return DrawGLSL(off); }
+void Piano::DrawGL(int off) {
+#ifdef ocpnUSE_GL
+  DrawChips(m_parentCanvas->GetglCanvas()->m_gldc, off);
+#endif
+}
 void Piano::DrawGLSL(int off) {
 #ifdef ocpnUSE_GL
   unsigned int w = m_parentCanvas->GetClientSize().x *
@@ -768,6 +787,8 @@ wxString &Piano::GenerateAndStoreNewHash() {
 wxString &Piano::GetStoredHash() { return m_hash; }
 
 void Piano::FormatKeys() {
+  FormatChips();
+  return;
   ocpnStyle::Style *style = g_StyleManager->GetCurrentStyle();
   int width = m_parentCanvas->GetClientSize().x;
 #ifdef __WXOSX__
@@ -948,7 +969,8 @@ void Piano::ResetRollover() {
 }
 
 int Piano::GetHeight() {
-  int height = 22;
+  // Chips are 36 px in the mockup, with a little air above and below.
+  int height = 44;
 #ifdef __WXOSX__
   if (g_bopengl) height *= m_parentCanvas->GetContentScaleFactor();
 #endif
@@ -994,5 +1016,215 @@ void Piano::onTimerEvent(wxTimerEvent &event) {
       break;
     default:
       break;
+  }
+}
+
+//------------------------------------------------------------------------
+// NorCPN "Charts here" chips
+//------------------------------------------------------------------------
+
+namespace {
+
+/** Display units per logical pixel, as FormatKeys() and the mouse use. */
+double ChipScale(ChartCanvas *cc) {
+#ifdef __WXOSX__
+  return g_bopengl ? cc->GetContentScaleFactor() : 1.0;
+#else
+  return cc->GetContentScaleFactor();
+#endif
+}
+
+/** "1:1.2M", "1:300k", "1:25k", "1:8k", "1:950". */
+wxString ScaleText(int scale) {
+  if (scale >= 1000000) {
+    wxString m = wxString::Format("%.1f", scale / 1e6);
+    if (m.EndsWith(".0")) m.RemoveLast(2);
+    return "1:" + m + "M";
+  }
+  if (scale >= 1000) return wxString::Format("1:%dk", (scale + 500) / 1000);
+  return wxString::Format("1:%d", scale);
+}
+
+wxFont ChipFont(double px, bool bold) {
+  wxFontInfo fi(wxSize(0, wxMax(8, int(px + 0.5))));
+  fi.Family(wxFONTFAMILY_SWISS);
+  if (bold) fi.Bold();
+  return wxFont(fi);
+}
+
+}  // namespace
+
+int Piano::ChipsLeft() {
+  double sf = ChipScale(m_parentCanvas);
+  int rail = 0;
+  if (SideRail *r = m_parentCanvas->GetSideRail()) rail = r->GetWidth();
+  return int((rail + 3 * m_parentCanvas->GetPixPerMM()) * sf);
+}
+
+void Piano::FormatChips() {
+  double sf = ChipScale(m_parentCanvas);
+  int h = GetHeight();
+  double u = h / 44.0;  // one mockup pixel
+  int chipH = int(36 * u), top = int(2 * u);
+  int pad = int(12 * u), gap = int(6 * u);
+
+  // Room: from the rail to the zoom bar (or most of the width without one).
+  int left = ChipsLeft();
+  int right = int(m_parentCanvas->GetClientSize().x * sf * 0.9);
+  if (MUIBar *mui = m_parentCanvas->GetMUIBar()) {
+    wxRect r = mui->GetRect();
+    if (r.width > 0) right = wxMin(right, r.x - gap);
+  }
+
+  m_chips.clear();
+  for (auto &key : m_composite_array) {
+    Chip c;
+    c.scale = ScaleText(key.chart_scale);
+    if (!key.dbindex_list.empty() && ChartData) {
+      wxFileName fn(ChartData->GetChartTableEntry(key.dbindex_list[0])
+                        .GetFullSystemPath());
+      c.name = fn.GetName();
+      if (c.name == c.name.Lower() && !c.name.IsEmpty())
+        c.name = c.name.Left(1).Upper() + c.name.Mid(1);
+      if (c.name.Length() > 18)
+        c.name = c.name.Left(17) + wxString::FromUTF8("\xE2\x80\xA6");
+      if (key.dbindex_list.size() > 1)
+        c.name += wxString::Format(" +%d", int(key.dbindex_list.size() - 1));
+    }
+    m_chips.push_back(c);
+  }
+
+  wxScreenDC sdc;
+  wxFont nameFont = ChipFont(13 * u, true), scaleFont = ChipFont(13 * u, false);
+  auto width = [&](const Chip &c, bool names) {
+    wxCoord w = 0, h = 0, total = 2 * pad;
+    if (names && !c.name.IsEmpty()) {
+      sdc.SetFont(nameFont);
+      sdc.GetTextExtent(c.name, &w, &h);
+      total += w + int(6 * u);
+    }
+    sdc.SetFont(scaleFont);
+    sdc.GetTextExtent(c.scale, &w, &h);
+    return int(total + w);
+  };
+  sdc.SetFont(ChipFont(12 * u, true));
+  wxCoord lw, lh;
+  sdc.GetTextExtent(_("Charts here"), &lw, &lh);
+  int labelW = lw + int(20 * u);
+
+  // Widest layout that fits: label + names, names only, then scales only.
+  KeyRect.clear();
+  m_chipsLabel = wxRect();
+  // Left to right from overview to detail, as the mockup reads; the
+  // composite array runs the other way, so place the chips in reverse.
+  for (int pass = 0; pass < 3; pass++) {
+    bool label = pass == 0, names = pass < 2;
+    int x = left + (label ? labelW + gap : 0);
+    std::vector<wxRect> rects(m_chips.size());
+    for (int i = int(m_chips.size()) - 1; i >= 0; i--) {
+      int w = width(m_chips[i], names);
+      rects[i] = wxRect(x, top, w, chipH);
+      x += w + gap;
+    }
+    if (x - gap <= right || pass == 2) {
+      if (pass == 2 && x - gap > right && !rects.empty()) {
+        // Still too wide: share the room out evenly.
+        int n = int(rects.size());
+        int each = wxMax(int(30 * u), (right - left) / n - gap);
+        for (int i = 0; i < n; i++)
+          rects[i] = wxRect(left + (n - 1 - i) * (each + gap), top, each, chipH);
+      }
+      KeyRect = rects;
+      m_chipNames = names;
+      if (label) m_chipsLabel = wxRect(left, top, labelW, chipH);
+      break;
+    }
+  }
+  m_nRegions = KeyRect.size();
+  m_width = 0;
+  for (const wxRect &r : KeyRect) m_width = wxMax(m_width, r.GetRight());
+  m_chipsLeftAt = left;
+}
+
+void Piano::DrawChips(ocpnDC &dc, int y) {
+  if (ChipsLeft() != m_chipsLeftAt) FormatChips();  // rail changed width
+  int n = std::min(KeyRect.size(), m_composite_array.size());
+  n = std::min(n, int(m_chips.size()));
+  if (n == 0) return;
+
+  int h = GetHeight();
+  double u = h / 44.0;
+  using ui_theme::Color;
+  wxColour face = ui_theme::Get(Color::SurfaceRaised);
+  wxColour text = ui_theme::Get(Color::Text);
+  wxColour muted = ui_theme::Get(Color::TextMuted);
+  wxColour border = ui_theme::Get(Color::Border);
+  int radius = int(10 * u);
+
+  if (!m_chipsLabel.IsEmpty()) {
+    wxRect r = m_chipsLabel;
+    r.y += y;
+    dc.SetPen(wxPen(border, 1));
+    dc.SetBrush(wxBrush(face));
+    dc.DrawRoundedRectangle(r.x, r.y, r.width, r.height, radius);
+    dc.SetFont(ChipFont(12 * u, true));
+    dc.SetTextForeground(muted);
+    wxCoord tw, th;
+    dc.GetTextExtent(_("Charts here"), &tw, &th);
+    dc.DrawText(_("Charts here"), r.x + (r.width - tw) / 2,
+                r.y + (r.height - th) / 2);
+  }
+
+  wxFont nameFont = ChipFont(13 * u, true), scaleFont = ChipFont(13 * u, false);
+  for (int i = 0; i < n; i++) {
+    wxRect r = KeyRect[i];
+    r.y += y;
+    // Selected: the chart driving the view (the quilt's reference chart,
+    // or the single chart shown). Others in the quilt read normally; charts
+    // here but not drawn are muted.
+    const auto &dbs = m_composite_array[i].dbindex_list;
+    bool inView = IsAnyActiveChartInPianoKeyElement(m_composite_array[i]);
+    bool selected = m_iactive >= 0 ? std::find(dbs.begin(), dbs.end(),
+                                               m_iactive) != dbs.end()
+                                   : inView;
+    bool eclipsed = !inView ||
+                    IsAllEclipsedChartInPianoKeyElement(m_composite_array[i]);
+    bool hover = i == m_hover_last;
+    // Selected: the mockup's dark chip with light text (the overlay chrome
+    // colours, which also stay distinct at night).
+    wxColour bg = selected ? ui_theme::Get(Color::Chrome) : face;
+    wxColour fg = selected ? ui_theme::Get(Color::ChromeText) : text;
+    wxColour fg2 = selected ? ui_theme::Get(Color::ChromeMuted) : muted;
+    wxColour edge = selected ? ui_theme::Get(Color::Accent)
+                    : hover  ? ui_theme::Get(Color::Accent)
+                             : border;
+    if (m_bBusy || eclipsed) fg = fg2;
+
+    dc.SetPen(wxPen(edge, selected ? wxMax(1, int(1.5 * u)) : 1));
+    dc.SetBrush(wxBrush(bg));
+    dc.DrawRoundedRectangle(r.x, r.y, r.width, r.height, radius);
+
+    const Chip &c = m_chips[i];
+    wxCoord nw = 0, nh = 0, sw, sh;
+    bool name = m_chipNames && !c.name.IsEmpty();
+    if (name) {
+      dc.SetFont(nameFont);
+      dc.GetTextExtent(c.name, &nw, &nh);
+    }
+    dc.SetFont(scaleFont);
+    dc.GetTextExtent(c.scale, &sw, &sh);
+    int total = name ? nw + int(6 * u) + sw : sw;
+    int x = r.x + wxMax(int(4 * u), (r.width - total) / 2);
+    if (name) {
+      dc.SetFont(nameFont);
+      dc.SetTextForeground(fg);
+      dc.DrawText(c.name, x, r.y + (r.height - nh) / 2);
+      x += nw + int(6 * u);
+      dc.SetFont(scaleFont);
+      dc.SetTextForeground(fg2);
+    } else {
+      dc.SetTextForeground(fg);
+    }
+    dc.DrawText(c.scale, x, r.y + (r.height - sh) / 2);
   }
 }

@@ -22,6 +22,12 @@ fi
 if [ -n "$TOUCH" ]; then
   mkdir -p ~/.opencpn && printf '[Settings]\nMobileTouch=1\n' > ~/.opencpn/opencpn.conf
 fi
+# CHARTS=1: three nested MBTiles test charts, so the chart bar has a stack
+if [ -n "$CHARTS" ]; then
+  python3 /src/docker-pi/fixtures/make_charts.py ~/charts
+  mkdir -p ~/.opencpn
+  printf '[ChartDirectories]\nChartDir1=/root/charts^\n' >> ~/.opencpn/opencpn.conf
+fi
 # The welcome tour would cover the chart in every (always first-run) test;
 # TOUR=1 to see it.
 [ -z "$TOUR" ] && export NORCPN_NO_TOUR=1

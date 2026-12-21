@@ -14845,9 +14845,12 @@ void ChartCanvas::UpdateCanvasControlBar() {
 
     sel_type = ChartData->GetDBChartType(GetQuiltReferenceChartIndex());
     sel_family = ChartData->GetDBChartFamily(GetQuiltReferenceChartIndex());
+    // NorCPN chips: the quilt's reference chart is "the" selected chip.
+    m_Piano->SetActiveKey(GetQuiltReferenceChartIndex());
   } else {
     piano_chart_index_array = ChartData->GetCSArray(GetpCurrentStack());
     m_Piano->SetKeyArray(piano_chart_index_array, piano_chart_index_array);
+    m_Piano->SetActiveKey(-1);
     // TODO refresh_Piano();
 
     if (m_singleChart) {

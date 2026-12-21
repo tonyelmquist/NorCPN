@@ -124,6 +124,19 @@ private:
 
   void DrawGLSL(int y);
   void BuildGLTexture();
+
+  // NorCPN: the chart bar drawn as "Charts here" chips (name + scale)
+  // floating over the chart, instead of coloured piano keys.
+  void FormatChips();
+  void DrawChips(ocpnDC &dc, int y);
+  int ChipsLeft();  ///< x where the chips start: right of the side rail
+  struct Chip {
+    wxString name, scale;
+  };
+  std::vector<Chip> m_chips;
+  wxRect m_chipsLabel;   ///< "Charts here"; empty when there is no room
+  bool m_chipNames = true;  ///< false: too narrow, chips show scale only
+  int m_chipsLeftAt = -1;   ///< ChipsLeft() when the chips were laid out
   bool InArray(std::vector<int> &array, int key);
   bool IsAnyActiveChartInPianoKeyElement(PianoKeyElement &pke);
   bool IsAllEclipsedChartInPianoKeyElement(PianoKeyElement &pke);

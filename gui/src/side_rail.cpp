@@ -76,7 +76,8 @@ void SideRail::Layout() {
     // Docked against the left edge: the rail is the toolbar's column,
     // with the toolbar's own left gap repeated on the right.
     rail = tb.x >= 0 && tb.x < tb.width;
-    if (rail) m_railRect = wxRect(0, 0, 2 * tb.x + tb.width, wxMax(0, bottom));
+    // Full height: the chart bar is floating chips beside the rail now.
+    if (rail) m_railRect = wxRect(0, 0, 2 * tb.x + tb.width, cs.y);
   }
 
   // MOB: full rail width minus a margin, a little taller than wide, so it
