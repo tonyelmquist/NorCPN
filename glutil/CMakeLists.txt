@@ -72,6 +72,17 @@ if (WIN32 AND (NOT OCPN_CI_BUILD) AND MSVC)
 endif (WIN32 AND (NOT OCPN_CI_BUILD) AND MSVC)
 
 if (APPLE)
+  # Developer builds run from the build tree: put the helper next to the
+  # executable, or the OpenGL check fails and OpenCPN falls back to the
+  # slower non-GL renderer.
+  add_custom_command(
+    TARGET ${APP_TARGET}
+    POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E make_directory
+              "${CMAKE_BINARY_DIR}/OpenCPN.app/Contents/MacOS"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:${APP_TARGET}>"
+              "${CMAKE_BINARY_DIR}/OpenCPN.app/Contents/MacOS/"
+  )
   install(
     FILES ${CMAKE_CURRENT_BINARY_DIR}/${APP_TARGET}
     DESTINATION "bin/OpenCPN.app/Contents/MacOS"
