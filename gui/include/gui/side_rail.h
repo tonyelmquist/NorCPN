@@ -58,6 +58,10 @@ private:
   /** The "Search commands and places" pill at the top of the chart; opens
    * the command palette. */
   void DrawSearch(ocpnDC& dc, double scale);
+  /** The GPS status pill at the top right, left of the compass. */
+  void DrawGps(ocpnDC& dc, double scale);
+  /** GPS state the pill shows ("", "fix", "fix:9"); repaint on change. */
+  static wxString GpsKey();
   /** What the autopilot chip shows; repaint only when it changes. */
   wxString AutopilotKey() const;
 
@@ -67,6 +71,10 @@ private:
   wxRect m_apRect;  ///< Autopilot chip above MOB; empty when not shown
   wxRect m_searchRect;  ///< Search pill; empty when the chart is too narrow
   bool m_searchHover = false;
+  wxRect m_gpsRect;  ///< GPS pill; empty on canvases without GPS status
+  wxString m_gpsKey;
+  wxString m_gpsText;
+  int m_gpsTextW = 0;  ///< Measured width of m_gpsText (logical px)
   NavCard m_navCard;  ///< "Active leg" card, top-left of the chart
   bool m_mobPressed = false;
   bool m_apPressed = false;

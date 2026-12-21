@@ -28,6 +28,12 @@ if [ -n "$CHARTS" ]; then
   mkdir -p ~/.opencpn
   printf '[ChartDirectories]\nChartDir1=/root/charts^\n' >> ~/.opencpn/opencpn.conf
 fi
+# GPS=1: a simulated GPS (UDP NMEA on port 10110) sailing the test route
+if [ -n "$GPS" ]; then
+  mkdir -p ~/.opencpn
+  printf '[Settings/NMEADataSource]\nDataConnections=1;1;0.0.0.0;10110;0;;4800;1;0;0;;0;;0;0;0;0;1;FakeGPS;0;;0;0;;0\n' >> ~/.opencpn/opencpn.conf
+  python3 /src/docker-pi/fixtures/fake_gps.py > /dev/null 2>&1 &
+fi
 # The welcome tour would cover the chart in every (always first-run) test;
 # TOUR=1 to see it.
 [ -z "$TOUR" ] && export NORCPN_NO_TOUR=1

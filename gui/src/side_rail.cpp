@@ -31,6 +31,9 @@
 #include "side_rail.h"
 #include "toolbar.h"
 #include "ui_theme.h"
+#include "compass.h"
+#include "model/comm_vars.h"
+#include "model/own_ship.h"
 
 using ui_theme::Color;
 
@@ -108,9 +111,38 @@ void SideRail::Layout() {
   m_navCard.Layout(wxPoint(left + gap, top), cw);
   const wxRect& card = m_navCard.GetRect();
 
+  // GPS pill: top right, left of the compass rose.
+  m_gpsRect = wxRect();
+  if (m_canvas->GetShowGPS() && !g_PrintingInProgress) {
+    wxString key = GpsKey();
+    if (key != m_gpsKey || m_gpsText.IsEmpty()) {
+      m_gpsKey = key;
+      if (key.IsEmpty())
+        m_gpsText = _("No GPS");
+      else if (key.StartsWith("fix:"))
+        m_gpsText = _("GPS fix") + wxString::FromUTF8("  \xC2\xB7  ") +
+                    wxString::Format(_("%s sats"), key.Mid(4));
+      else
+        m_gpsText = _("GPS fix");
+      wxScreenDC sdc;
+      sdc.SetFont(wxFont(wxFontInfo(wxSize(0, wxMax(10, cw * 13 / 8)))
+                             .Family(wxFONTFAMILY_SWISS)));
+      m_gpsTextW = sdc.GetTextExtent(m_gpsText).x;
+    }
+    int ph = wxMax(int(9 * mm), cw * 9 / 2);  // mockup: 36 px
+    int pw = m_gpsTextW + ph * 30 / 36 + ph * 2 / 3;
+    int right = cs.x - gap;
+    ocpnCompass* compass = m_canvas->GetCompass();
+    if (compass && compass->IsShown())
+      right = compass->GetLogicalRect().x - gap / 2;
+    m_gpsRect = wxRect(right - pw, top, pw, ph);
+  }
+
   m_searchRect = wxRect();
   int avail = cs.x - left;
   int sw = wxMin(cw * 50, avail - 2 * cw * 12);  // clear of the compass
+  if (!m_gpsRect.IsEmpty())  // and of the GPS pill
+    sw = wxMin(sw, 2 * (m_gpsRect.x - gap - left - avail / 2));
   if (sw >= cw * 26 && !g_PrintingInProgress) {
     int sh = wxMax(int(11 * mm), cw * 11 / 2);  // mockup: 44 px at 96 dpi
     if (ui_theme::IsTouch()) sh = wxMax(sh, ui_theme::TouchTarget());
@@ -118,6 +150,7 @@ void SideRail::Layout() {
     if (!card.IsEmpty() && sx < card.GetRight() + gap) {
       sx = card.GetRight() + gap;
       sw = wxMin(sw, cs.x - cw * 12 - sx);  // still clear of the compass
+      if (!m_gpsRect.IsEmpty()) sw = wxMin(sw, m_gpsRect.x - gap - sx);
     }
     if (sw >= cw * 26) m_searchRect = wxRect(sx, top, sw, sh);
   }
@@ -292,11 +325,49 @@ void SideRail::DrawDC(ocpnDC& dc) {
   Draw(dc, 1.0);
   DrawAutopilot(dc, 1.0);
   DrawSearch(dc, 1.0);
+  DrawGps(dc, 1.0);
   m_navCard.Draw(dc, 1.0);
 }
 
 void SideRail::Tick() {
-  if (m_navCard.Update()) m_canvas->Refresh(false);
+  bool gps = m_canvas->GetShowGPS() && GpsKey() != m_gpsKey;
+  if (m_navCard.Update() || gps) m_canvas->Refresh(false);
+}
+
+wxString SideRail::GpsKey() {
+  if (!bGPSValid) return "";
+  if (g_bSatValid && g_SatsInView > 0)
+    return wxString::Format("fix:%d", g_SatsInView);
+  return "fix";
+}
+
+void SideRail::DrawGps(ocpnDC& dc, double s) {
+  if (m_gpsRect.IsEmpty()) return;
+  wxRect b(m_gpsRect.x * s, m_gpsRect.y * s, m_gpsRect.width * s,
+           m_gpsRect.height * s);
+  int radius = b.height * 10 / 36;
+  dc.SetPen(*wxTRANSPARENT_PEN);
+  dc.SetBrush(wxBrush(ui_theme::Get(Color::Border).ChangeLightness(80)));
+  dc.DrawRoundedRectangle(b.x, b.y + 2 * s, b.width, b.height, radius);
+  dc.SetPen(wxPen(ui_theme::Get(Color::Border), wxMax(1, int(s))));
+  dc.SetBrush(wxBrush(ui_theme::Get(Color::SurfaceRaised)));
+  dc.DrawRoundedRectangle(b.x, b.y, b.width, b.height, radius);
+
+  // Status dot: green with a fix, red without.
+  int dotR = wxMax(3, b.height * 4 / 36);
+  int dx = b.x + b.height * 12 / 36 + dotR, dy = b.y + b.height / 2;
+  wxColour dot = ui_theme::Get(m_gpsKey.IsEmpty() ? Color::Danger : Color::Safe);
+  dc.SetPen(wxPen(dot));
+  dc.SetBrush(wxBrush(dot));
+  dc.DrawCircle(dx, dy, dotR);
+
+  dc.SetFont(wxFont(
+      wxFontInfo(wxSize(0, wxMax(10, int(m_canvas->GetCharWidth() * 13 / 8 * s))))
+          .Family(wxFONTFAMILY_SWISS)));
+  dc.SetTextForeground(ui_theme::Get(Color::Text));
+  wxCoord tw, th;
+  dc.GetTextExtent(m_gpsText, &tw, &th);
+  dc.DrawText(m_gpsText, dx + dotR + b.height * 8 / 36, b.y + (b.height - th) / 2);
 }
 
 void SideRail::DrawGL(ocpnDC& gldc, double displayScale) {
@@ -304,6 +375,7 @@ void SideRail::DrawGL(ocpnDC& gldc, double displayScale) {
   Draw(gldc, displayScale);
   DrawAutopilot(gldc, displayScale);
   DrawSearch(gldc, displayScale);
+  DrawGps(gldc, displayScale);
   m_navCard.Draw(gldc, displayScale);
 }
 
@@ -322,6 +394,16 @@ bool SideRail::MouseEvent(wxMouseEvent& event) {
       if (top) wxPostEvent(top, evt);
     }
     return true;  // never pan or select the chart under the pill
+  }
+  if (m_gpsRect.Contains(p)) {
+    // The data monitor is where to look when the fix is missing.
+    m_canvas->SetCursor(wxCursor(wxCURSOR_HAND));
+    if (event.LeftUp()) {
+      wxCommandEvent evt(wxEVT_MENU, ID_MENU_TOOL_IO_MONITOR);
+      wxWindow* top = wxGetTopLevelParent(m_canvas);
+      if (top) wxPostEvent(top, evt);
+    }
+    return true;
   }
   if (m_navCard.GetRect().Contains(p)) {
     m_canvas->SetCursor(wxCursor(wxCURSOR_HAND));

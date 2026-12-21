@@ -43,7 +43,10 @@
 
 ocpnCompass::ocpnCompass(ChartCanvas* parent, bool bShowGPS) {
   m_parent = parent;
-  m_bshowGPS = bShowGPS;
+  // NorCPN: GPS status is the side rail's GPS pill next to the compass, so
+  // the compass shows only the rose.
+  m_bshowGPS = false;
+  (void)bShowGPS;
 
   ocpnStyle::Style* style = g_StyleManager->GetCurrentStyle();
   _img_compass = style->GetIcon("CompassRose");

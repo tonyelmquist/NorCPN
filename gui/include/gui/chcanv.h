@@ -764,6 +764,8 @@ public:
   void ApplyGlobalSettings();
   void SetShowGPSCompassWindow(bool bshow);
   bool GetShowGPSCompassWindow() { return m_bShowCompassWin; }
+  /** Whether this canvas shows GPS status (the primary one, normally). */
+  bool GetShowGPS() const { return m_bShowGPS; }
   void FreezePiano() { m_pianoFrozen = true; }
   void ThawPiano() { m_pianoFrozen = false; }
   void StartChartDragInertia();
