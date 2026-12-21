@@ -27,7 +27,7 @@ class Route;
 class RoutePoint;
 class Track;
 class wxButton;
-class wxListCtrl;
+class WaypointList;
 class wxStaticText;
 class wxTextCtrl;
 class wxBoxSizer;
@@ -65,6 +65,8 @@ private:
   bool AISExists();
   void ZoomToBox(double lat0, double lon0, double lat1, double lon1);
   void CommitName();
+  /** Fill the waypoint list from the route (notes and ETAs included). */
+  void FillWaypoints(Route* r);
   void OnTimer(wxTimerEvent&);
   void OnAction(int id);
 
@@ -80,7 +82,9 @@ private:
   wxStaticText* m_headline;
   wxStaticText* m_subline;
   wxStaticText* m_description;
-  wxListCtrl* m_legs;
+  wxStaticText* m_legsTitle;  ///< "WAYPOINTS"
+  WaypointList* m_legs;
+  wxStaticText* m_legsHint;   ///< How to edit the route on the chart
   wxWrapSizer* m_actions;
   wxBoxSizer* m_root;
   wxTimer m_timer;

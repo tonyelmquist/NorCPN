@@ -20,7 +20,7 @@
 #include <wx/wx.h>
 #endif
 #include <wx/aui/aui.h>
-#include <wx/listctrl.h>
+#include <wx/vlbox.h>
 #include <wx/wrapsizer.h>
 
 #include "model/ais_decoder.h"
@@ -79,6 +79,125 @@ void ClearHighlight(Route* r, RoutePoint* p) {
 
 }  // namespace
 
+/**
+ * The route's waypoints as in the mockup: a numbered circle, the name with
+ * a note line under it ("Start", "Passed", "Next · ETA 14:32"), and the
+ * leg's bearing and distance stacked on the right. On an active route the
+ * waypoint being steered for is filled in and its row tinted.
+ */
+class WaypointList : public wxVListBox {
+public:
+  struct Row {
+    wxString name, note, brg, dist;
+    bool current = false, passed = false;
+  };
+
+  explicit WaypointList(wxWindow* parent)
+      : wxVListBox(parent, wxID_ANY, wxDefaultPosition, wxDefaultSize,
+                   wxBORDER_NONE) {}
+
+  void SetRows(std::vector<Row> rows, bool active) {
+    bool same = rows.size() == m_rows.size() && active == m_active;
+    for (size_t i = 0; same && i < rows.size(); i++)
+      same = rows[i].name == m_rows[i].name && rows[i].note == m_rows[i].note &&
+             rows[i].brg == m_rows[i].brg && rows[i].dist == m_rows[i].dist &&
+             rows[i].current == m_rows[i].current;
+    if (same) return;  // refreshed every 2 s: repaint only on change
+    m_rows = std::move(rows);
+    m_active = active;
+    SetItemCount(m_rows.size());
+    Refresh();
+  }
+
+protected:
+  wxCoord OnMeasureItem(size_t) const override {
+    return wxMax(GetCharHeight() * 2 + GetCharWidth() * 2,
+                 ui_theme::IsTouch() ? ui_theme::TouchTarget() : 0);
+  }
+
+  void OnDrawBackground(wxDC& dc, const wxRect& rect, size_t n) const override {
+    if (n >= m_rows.size()) return;
+    bool sel = IsSelected(n);
+    if (!m_rows[n].current && !sel) return;
+    wxColour tint = sel ? ui_theme::Get(Color::Selection) : CurrentTint();
+    dc.SetPen(*wxTRANSPARENT_PEN);
+    dc.SetBrush(wxBrush(tint));
+    wxRect r = rect.Deflate(GetCharWidth() / 2, 1);
+    dc.DrawRoundedRectangle(r, GetCharWidth());
+  }
+
+  void OnDrawItem(wxDC& dc, const wxRect& rect, size_t n) const override {
+    if (n >= m_rows.size()) return;
+    const Row& row = m_rows[n];
+    wxColour text = ui_theme::Get(Color::Text);
+    wxColour muted = ui_theme::Get(Color::TextMuted);
+    // The route's own colour: red when active (as the chart draws it),
+    // the accent otherwise.
+    wxColour mark = ui_theme::Get(m_active ? Color::Danger : Color::Accent);
+    int cw = GetCharWidth();
+    int pad = cw * 3 / 2;
+    int cy = rect.y + rect.height / 2;
+
+    // Number in a circle: outlined, or filled for the current waypoint.
+    int d = wxMax(GetCharHeight() + cw, cw * 3);
+    int cx = rect.x + pad + d / 2;
+    dc.SetPen(wxPen(mark, wxMax(2, cw / 4)));
+    dc.SetBrush(wxBrush(row.current ? mark : ui_theme::Get(Color::SurfaceRaised)));
+    dc.DrawCircle(cx, cy, d / 2);
+    wxFont small = GetFont().Smaller();
+    dc.SetFont(small.Bold());
+    dc.SetTextForeground(row.current ? ui_theme::Get(Color::OnAccent) : mark);
+    wxString num = wxString::Format("%d", int(n) + 1);
+    wxSize ns = dc.GetTextExtent(num);
+    dc.DrawText(num, cx - ns.x / 2, cy - ns.y / 2);
+
+    // Bearing over distance, right-aligned.
+    int right = rect.GetRight() - pad;
+    dc.SetFont(small);
+    dc.SetTextForeground(row.passed ? muted : text);
+    wxSize bs = dc.GetTextExtent(row.brg), ds = dc.GetTextExtent(row.dist);
+    int numW = wxMax(bs.x, ds.x);
+    if (!row.brg.IsEmpty())
+      dc.DrawText(row.brg, right - bs.x, cy - bs.y);
+    if (!row.dist.IsEmpty()) dc.DrawText(row.dist, right - ds.x, cy);
+
+    // Name over its note, shortened to fit.
+    int x = cx + d / 2 + pad;
+    int room = right - numW - pad - x;
+    auto fit = [&dc, room](wxString s) {
+      if (dc.GetTextExtent(s).x <= room) return s;
+      while (s.Length() > 1 && dc.GetTextExtent(s + "...").x > room)
+        s.RemoveLast();
+      return s + wxString::FromUTF8("\xE2\x80\xA6");
+    };
+    dc.SetFont(GetFont());
+    dc.SetTextForeground(row.passed ? muted : text);
+    wxString name = fit(row.name);
+    wxSize ts = dc.GetTextExtent(name);
+    if (row.note.IsEmpty()) {
+      dc.DrawText(name, x, cy - ts.y / 2);
+    } else {
+      dc.DrawText(name, x, cy - ts.y);
+      dc.SetFont(small);
+      dc.SetTextForeground(row.current ? mark : muted);
+      dc.DrawText(fit(row.note), x, cy + 1);
+    }
+  }
+
+private:
+  /** The current row: a faint wash of the route colour over the surface. */
+  wxColour CurrentTint() const {
+    wxColour a = ui_theme::Get(m_active ? Color::Danger : Color::Accent);
+    wxColour b = ui_theme::Get(Color::SurfaceRaised);
+    auto mix = [](int x, int y) { return (x * 12 + y * 88) / 100; };
+    return wxColour(mix(a.Red(), b.Red()), mix(a.Green(), b.Green()),
+                    mix(a.Blue(), b.Blue()));
+  }
+
+  std::vector<Row> m_rows;
+  bool m_active = false;
+};
+
 InspectorPanel::InspectorPanel(wxWindow* parent)
     : wxPanel(parent, wxID_ANY, wxDefaultPosition, wxDefaultSize,
               wxTAB_TRAVERSAL | wxBORDER_NONE),
@@ -121,20 +240,26 @@ InspectorPanel::InspectorPanel(wxWindow* parent)
   m_description = new wxStaticText(this, wxID_ANY, "");
   m_root->Add(m_description, 0, wxEXPAND | wxLEFT | wxRIGHT, pad * 2);
 
-  m_legs = new wxListCtrl(this, wxID_ANY, wxDefaultPosition, wxDefaultSize,
-                          wxLC_REPORT | wxLC_SINGLE_SEL | wxBORDER_NONE);
-  m_legs->AppendColumn("#", wxLIST_FORMAT_RIGHT, pad * 4);
-  m_legs->AppendColumn(_("Waypoint"), wxLIST_FORMAT_LEFT, pad * 12);
-  m_legs->AppendColumn(_("Brg"), wxLIST_FORMAT_RIGHT, pad * 6);
-  m_legs->AppendColumn(_("Leg"), wxLIST_FORMAT_RIGHT, pad * 11);
-  m_legs->Bind(wxEVT_LIST_ITEM_ACTIVATED, [this](wxListEvent& e) {
-    // Double-click / Enter on a leg: centre the chart on that waypoint.
+  m_legsTitle = new wxStaticText(this, wxID_ANY, _("WAYPOINTS"));
+  m_legsTitle->SetFont(GetFont().Bold().Scaled(0.85f));
+  m_root->Add(m_legsTitle, 0, wxLEFT | wxRIGHT | wxTOP, pad * 2);
+  m_legs = new WaypointList(this);
+  // Click or Enter on a waypoint: centre the chart on it.
+  auto centre = [this](wxCommandEvent& e) {
     Route* r = GetRoute();
-    if (!r || !m_canvas) return;
-    RoutePoint* p = r->GetPoint(e.GetIndex() + 1);
+    if (!r || !m_canvas || e.GetSelection() < 0) return;
+    RoutePoint* p = r->GetPoint(e.GetSelection() + 1);
     if (p) m_canvas->JumpToPosition(p->m_lat, p->m_lon, m_canvas->GetVPScale());
-  });
-  m_root->Add(m_legs, 1, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, pad);
+  };
+  m_legs->Bind(wxEVT_LISTBOX, centre);
+  m_legs->Bind(wxEVT_LISTBOX_DCLICK, centre);
+  m_root->Add(m_legs, 1, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, pad);
+  m_legsHint = new wxStaticText(
+      this, wxID_ANY,
+      _("Drag a waypoint on the chart to move it. Click a waypoint here to "
+        "centre the chart on it."));
+  m_legsHint->SetFont(GetFont().Smaller());
+  m_root->Add(m_legsHint, 0, wxEXPAND | wxALL, pad * 2);
 
   SetSizer(m_root);
 
@@ -307,9 +432,11 @@ void InspectorPanel::Rebuild() {
     return b;
   };
 
-  m_legs->DeleteAllItems();
   if (Route* r = GetRoute()) {
-    m_kindLabel->SetLabel(r->IsActive() ? _("ACTIVE ROUTE") : _("ROUTE"));
+    m_kindLabel->SetLabel(r->IsActive()
+                              ? _("ROUTE") + wxString::FromUTF8(" \xC2\xB7 ") +
+                                    _("ACTIVE")
+                              : _("ROUTE"));
     m_name->ChangeValue(r->GetName());
     m_name->Enable(!r->m_bIsInLayer);
     if (r->IsActive())
@@ -321,22 +448,10 @@ void InspectorPanel::Rebuild() {
     add(kActEdit, _("Edit details..."));
     add(kActDelete, _("Delete"));
 
-    int n = r->GetnPoints();
-    for (int i = 1; i <= n; i++) {
-      RoutePoint* p = r->GetPoint(i);
-      if (!p) continue;
-      long row = m_legs->InsertItem(i - 1, wxString::Format("%d", i));
-      m_legs->SetItem(row, 1, p->GetName());
-      if (i > 1) {
-        RoutePoint* prev = r->GetPoint(i - 1);
-        double brg, dist;
-        DistanceBearingMercator(p->m_lat, p->m_lon, prev->m_lat, prev->m_lon,
-                                &brg, &dist);
-        m_legs->SetItem(row, 2, FormatBrg(brg));
-        m_legs->SetItem(row, 3, FormatDist(dist));
-      }
-    }
+    FillWaypoints(r);
+    m_legsTitle->Show();
     m_legs->Show();
+    m_legsHint->Show();
     m_description->Hide();
   } else if (RoutePoint* p = GetPoint()) {
     wxArrayPtrVoid* routes = g_pRouteMan->GetRouteArrayContaining(p);
@@ -351,7 +466,9 @@ void InspectorPanel::Rebuild() {
     wxString d = p->GetDescription();
     m_description->SetLabel(d);
     m_description->Show(!d.IsEmpty());
+    m_legsTitle->Hide();
     m_legs->Hide();
+    m_legsHint->Hide();
   } else if (Track* t = GetTrack()) {
     m_kindLabel->SetLabel(t->IsRunning() ? _("RECORDING TRACK") : _("TRACK"));
     m_name->ChangeValue(t->GetName());
@@ -361,7 +478,9 @@ void InspectorPanel::Rebuild() {
     add(kActEdit, _("Edit details..."));
     add(kActDelete, _("Delete"));
     m_description->Hide();
+    m_legsTitle->Hide();
     m_legs->Hide();
+    m_legsHint->Hide();
   } else if (m_kind == Kind::kAIS) {
     auto td = g_pAIS ? g_pAIS->Get_Target_Data_From_MMSI(m_mmsi) : nullptr;
     m_kindLabel->SetLabel(
@@ -377,7 +496,9 @@ void InspectorPanel::Rebuild() {
                  td->Get_vessel_type_string()
            : wxString());
     m_description->Show(td != nullptr);
+    m_legsTitle->Hide();
     m_legs->Hide();
+    m_legsHint->Hide();
   }
   RefreshFigures();
   Theme();
@@ -385,10 +506,68 @@ void InspectorPanel::Rebuild() {
   Thaw();
   if (!m_description->GetLabel().IsEmpty())
     m_description->Wrap(GetClientSize().x - 4 * GetCharWidth());
+  if (m_legsHint->IsShown()) {
+    m_legsHint->SetLabel(
+        _("Drag a waypoint on the chart to move it. Click a waypoint here to "
+          "centre the chart on it."));
+    m_legsHint->Wrap(GetClientSize().x - 4 * GetCharWidth());
+    Layout();
+  }
+}
+
+void InspectorPanel::FillWaypoints(Route* r) {
+  std::vector<WaypointList::Row> rows;
+  bool active = r->IsActive();
+  int n = r->GetnPoints();
+  int cur = active && r->m_pRouteActivePoint
+                ? r->GetIndexOf(r->m_pRouteActivePoint)
+                : -1;
+  // ETAs at the current SOG: range to the active point, then leg by leg.
+  bool moving = active && !std::isnan(gSog) && gSog > 0.1 &&
+                g_pRouteMan->m_bDataValid;
+  double hours = moving ? g_pRouteMan->GetCurrentRngToActivePoint() / gSog : 0;
+  wxDateTime now = wxDateTime::Now();
+  for (int i = 1; i <= n; i++) {
+    RoutePoint* p = r->GetPoint(i);
+    if (!p) continue;
+    WaypointList::Row row;
+    row.name = p->GetName().IsEmpty() ? wxString::Format(_("Waypoint %d"), i)
+                                      : p->GetName();
+    double dist = 0;
+    if (i > 1) {
+      RoutePoint* prev = r->GetPoint(i - 1);
+      double brg;
+      DistanceBearingMercator(p->m_lat, p->m_lon, prev->m_lat, prev->m_lon,
+                              &brg, &dist);
+      row.brg = FormatBrg(brg);
+      row.dist = FormatDist(dist);
+    }
+    if (cur > 0 && i < cur) {
+      row.passed = true;
+      row.note = i == 1 ? _("Start") : _("Passed");
+    } else if (i == cur) {
+      row.current = true;
+      row.note = _("Next");
+    } else if (i == 1) {
+      row.note = _("Start");
+    }
+    if (moving && i >= cur) {
+      if (i > cur) hours += dist / gSog;
+      wxDateTime at = now + wxTimeSpan::Seconds(wxLongLong(hours * 3600));
+      // Not today: say which day ("Tue 02:40").
+      wxString eta = wxString::Format(
+          _("ETA %s"), at.Format(at.IsSameDate(now) ? "%H:%M" : "%a %H:%M"));
+      row.note = row.note.IsEmpty() ? eta
+                                    : row.note + wxString::FromUTF8(" \xC2\xB7 ") + eta;
+    }
+    rows.push_back(row);
+  }
+  m_legs->SetRows(std::move(rows), active);
 }
 
 void InspectorPanel::RefreshFigures() {
   if (Route* r = GetRoute()) {
+    FillWaypoints(r);
     int legs = wxMax(0, r->GetnPoints() - 1);
     m_headline->SetLabel(FormatDist(r->m_route_length) + "  " +
                          wxString::Format(wxPLURAL("%d leg", "%d legs", legs),
@@ -450,7 +629,10 @@ void InspectorPanel::Theme() {
   wxColour text = ui_theme::Get(Color::Text);
   wxColour muted = ui_theme::Get(Color::TextMuted);
   SetBackgroundColour(surface);
-  m_kindLabel->SetForegroundColour(ui_theme::Get(Color::Accent));
+  // An active route's header in the route's red, as the chart draws it.
+  Route* active = GetRoute();
+  m_kindLabel->SetForegroundColour(ui_theme::Get(
+      active && active->IsActive() ? Color::Danger : Color::Accent));
   m_close->SetBackgroundColour(surface);
   m_close->SetForegroundColour(muted);
   m_name->SetBackgroundColour(surface);
@@ -460,6 +642,10 @@ void InspectorPanel::Theme() {
   m_description->SetForegroundColour(text);
   m_legs->SetBackgroundColour(raised);
   m_legs->SetForegroundColour(text);
+  m_legs->SetSelectionBackground(ui_theme::Get(Color::Selection));
+  m_legsTitle->SetForegroundColour(muted);
+  m_legsHint->SetForegroundColour(muted);
+  m_legs->Refresh();
   // First action is the primary one.
   bool first = true;
   for (wxSizerItem* item : m_actions->GetChildren()) {
