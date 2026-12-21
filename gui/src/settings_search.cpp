@@ -297,6 +297,11 @@ void SettingsSearchBar::Filter() {
   panel->Layout();
 }
 
+void SettingsSearchBar::CancelSearch() {
+  if (!m_search->GetValue().IsEmpty()) m_search->ChangeValue("");
+  ShowResults(false);
+}
+
 void SettingsSearchBar::ShowResults(bool show) {
   wxWindow* res = GetResultsWindow();
   if (res->IsShown() == show) return;

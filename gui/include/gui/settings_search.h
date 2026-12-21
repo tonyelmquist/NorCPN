@@ -68,6 +68,9 @@ public:
   wxWindow* GetResultsWindow() const;
   void FocusSearch();
 
+  /** Clear the query and put the book back in place of the results. */
+  void CancelSearch();
+
   /** Add a control at the right-hand end of the search row. */
   void AddTrailing(wxWindow* w);
 

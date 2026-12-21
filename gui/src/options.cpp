@@ -115,6 +115,7 @@
 #include "navutil.h"
 #include "ocpn_platform.h"
 #include "options.h"
+#include "settings_nav.h"
 #include "settings_search.h"
 #include "ui_theme.h"
 #include "s52plib.h"
@@ -1523,8 +1524,9 @@ void options::SetupBasicAdvanced() {
               return x.top != y.top ? x.top < y.top : x.index < y.index;
             });
 
+  wxWindow* cbParent = m_sidebar ? (wxWindow*)m_sidebar : m_searchBar;
   m_showAdvancedCB =
-      new wxCheckBox(m_searchBar, wxID_ANY, _("Show advanced settings"));
+      new wxCheckBox(cbParent, wxID_ANY, _("Show advanced settings"));
   m_showAdvancedCB->SetToolTip(
       _("Show expert tabs: Display › Advanced and Templates, Ships › MMSI "
         "Properties"));
@@ -1532,7 +1534,10 @@ void options::SetupBasicAdvanced() {
   m_showAdvancedCB->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent& ev) {
     SetShowAdvanced(ev.IsChecked());
   });
-  m_searchBar->AddTrailing(m_showAdvancedCB);
+  if (m_sidebar)
+    m_sidebar->SetFooter(m_showAdvancedCB);
+  else
+    m_searchBar->AddTrailing(m_showAdvancedCB);
 
   m_searchBar->SetHiddenPages(
       [this]() {
@@ -1720,6 +1725,7 @@ void options::OnColorChange() {
                          : wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOW);
   m_pListbook->GetListView()->SetBackgroundColour(background);
   m_pListbook->GetListView()->SetForegroundColour(foreground);
+  if (m_sidebar) m_sidebar->ApplyTheme();
 }
 #else
 void options::OnColorChange() {}
@@ -6284,10 +6290,24 @@ void options::CreateControls() {
   // UI refresh: search across all pages. The results list takes the book's
   // place in the sizer while a search is active.
   m_searchBar = new SettingsSearchBar(itemDialog1, m_pListbook);
-  itemBoxSizer2->Add(m_searchBar, 0, wxEXPAND);
-  itemBoxSizer2->Add(m_pListbook, 1, wxALL | wxEXPAND, border_size);
-  itemBoxSizer2->Add(m_searchBar->GetResultsWindow(), 1, wxALL | wxEXPAND,
-                     border_size);
+#ifdef OCPN_OPTIONS_USE_LISTBOOK
+  // Sidebar with icons and the open page's tabs, in place of the
+  // listbook's own page list.
+  m_pListbook->GetListView()->Hide();
+  m_sidebar = new SettingsSidebar(itemDialog1, m_pListbook);
+  m_sidebar->SetSearchBar(m_searchBar);
+  auto* body = new wxBoxSizer(wxHORIZONTAL);
+  auto* content = new wxBoxSizer(wxVERTICAL);
+  body->Add(m_sidebar, 0, wxEXPAND);
+  body->Add(content, 1, wxEXPAND);
+  itemBoxSizer2->Add(body, 1, wxEXPAND);
+#else
+  wxBoxSizer* content = itemBoxSizer2;
+#endif
+  content->Add(m_searchBar, 0, wxEXPAND);
+  content->Add(m_pListbook, 1, wxALL | wxEXPAND, border_size);
+  content->Add(m_searchBar->GetResultsWindow(), 1, wxALL | wxEXPAND,
+               border_size);
 
   m_OK_Cancel_Apply_buttons = new wxBoxSizer(wxHORIZONTAL);
   auto* bottomRow = new wxBoxSizer(wxHORIZONTAL);
@@ -6373,6 +6393,15 @@ void options::CreateControls() {
   if (g_pi_manager) g_pi_manager->NotifySetupOptions();
 
 #ifndef __ANDROID__
+  if (m_sidebar) {
+    m_sidebar->SetIcon(m_pageDisplay, "settings_display");
+    m_sidebar->SetIcon(m_pageCharts, "settings_charts");
+    m_sidebar->SetIcon(m_pageConnections, "settings_connections");
+    m_sidebar->SetIcon(m_pageShips, "settings_ships");
+    m_sidebar->SetIcon(m_pageUI, "settings_ui");
+    m_sidebar->SetIcon(m_pagePlugins, "settings_plugins");
+    m_sidebar->SetDefaultIcon("settings_plugins");
+  }
   SetupBasicAdvanced();
   SetupLiveApply();
 #endif

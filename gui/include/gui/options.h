@@ -250,6 +250,7 @@ WX_DEFINE_ARRAY_PTR(wxGenericDirCtrl *, ArrayOfDirCtrls);
 
 class options;              // forward
 class SettingsSearchBar;
+class SettingsSidebar;
 extern options *g_options;  ///< Global instance
 
 class MyConfig;              // circular
@@ -416,6 +417,7 @@ public:
   wxSize lastWindowSize;
   wxButton *m_ApplyButton, *m_OKButton, *m_CancelButton;
   SettingsSearchBar *m_searchBar = nullptr;
+  SettingsSidebar *m_sidebar = nullptr;
 
   // --- UI refresh: Basic/Advanced and live apply ---------------------------
   struct AdvancedPage {

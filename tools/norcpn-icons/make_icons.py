@@ -111,6 +111,16 @@ TRASH = ('<path d="M4 6.5h16 M9.5 6.5V4.5h5v2"/>'
 SCONFIG_1 = '<rect x="3" y="5" width="18" height="14" rx="1.5"/>'
 SCONFIG_2 = SCONFIG_1 + '<path d="M12 5v14"/>'
 
+# Options dialog sidebar (recoloured at run time).
+SET_DISPLAY = '<path d="M3 5h18v14H3z M3 15l5-4 4 3 4-5 5 5"/>'
+SET_CHARTS = '<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15"/>'
+SET_CONNECTIONS = ('<path d="M9 7V3 M15 7V3 M7 7h10v4a5 5 0 0 1-10 0z '
+                   'M12 16v5"/>')
+SET_SHIPS = '<path d="M3 17h18l-3 4H6l-3-4z M12 3v12 M12 4l6 9h-6"/>'
+SET_UI = '<path d="M3 4h18v12H3z M8 20h8 M12 16v4"/>'
+SET_PLUGINS = ('<path d="M10 3h4v4h-4z M3 10h4v4H3z M17 10h4v4h-4z '
+               'M10 17h4v4h-4z M12 7v10 M7 12h10"/>')
+
 ICONS = {
     # Rail
     "MUI_menu": MENU,
@@ -140,6 +150,12 @@ VARIANTS = {
     "trash_bin": (TRASH, PANEL),
     "MUI_Sconfig_1": (SCONFIG_1, PANEL),
     "MUI_Sconfig_2": (SCONFIG_2, PANEL),
+    "settings_display": (SET_DISPLAY, PANEL),
+    "settings_charts": (SET_CHARTS, PANEL),
+    "settings_connections": (SET_CONNECTIONS, PANEL),
+    "settings_ships": (SET_SHIPS, PANEL),
+    "settings_ui": (SET_UI, PANEL),
+    "settings_plugins": (SET_PLUGINS, PANEL),
 }
 
 
