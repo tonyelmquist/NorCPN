@@ -353,12 +353,20 @@ void SideRail::DrawGps(ocpnDC& dc, double s) {
   dc.SetBrush(wxBrush(ui_theme::Get(Color::SurfaceRaised)));
   dc.DrawRoundedRectangle(b.x, b.y, b.width, b.height, radius);
 
-  // Status dot: green with a fix, red without.
+  // Status dot: green with a fix, red without. At night both are red, so
+  // shape carries it: a bright filled dot with a fix, a hollow ring without.
   int dotR = wxMax(3, b.height * 4 / 36);
   int dx = b.x + b.height * 12 / 36 + dotR, dy = b.y + b.height / 2;
-  wxColour dot = ui_theme::Get(m_gpsKey.IsEmpty() ? Color::Danger : Color::Safe);
-  dc.SetPen(wxPen(dot));
-  dc.SetBrush(wxBrush(dot));
+  const bool fix = !m_gpsKey.IsEmpty();
+  if (ui_theme::IsNight()) {
+    wxColour dot = ui_theme::Get(fix ? Color::Text : Color::Danger);
+    dc.SetPen(wxPen(dot, wxMax(1, int(1.5 * s))));
+    dc.SetBrush(fix ? wxBrush(dot) : *wxTRANSPARENT_BRUSH);
+  } else {
+    wxColour dot = ui_theme::Get(fix ? Color::Safe : Color::Danger);
+    dc.SetPen(wxPen(dot));
+    dc.SetBrush(wxBrush(dot));
+  }
   dc.DrawCircle(dx, dy, dotR);
 
   dc.SetFont(wxFont(

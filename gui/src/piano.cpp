@@ -1198,6 +1198,14 @@ void Piano::DrawChips(ocpnDC &dc, int y) {
     wxColour edge = selected ? ui_theme::Get(Color::Accent)
                     : hover  ? ui_theme::Get(Color::Accent)
                              : border;
+    if (selected && ui_theme::IsNight()) {
+      // Night: the dark chip vanishes into the dim red faces around it, so
+      // lift the selected one instead: brighter fill, brightest ink.
+      bg = ui_theme::Get(Color::ChromeActive);
+      fg = ui_theme::Get(Color::Text);
+      fg2 = ui_theme::Get(Color::ChromeText);
+      edge = fg;
+    }
     if (m_bBusy || eclipsed) fg = fg2;
 
     dc.SetPen(wxPen(edge, selected ? wxMax(1, int(1.5 * u)) : 1));
