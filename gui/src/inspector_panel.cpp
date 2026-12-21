@@ -183,6 +183,9 @@ void InspectorPanel::ShowPane(bool show) {
 void InspectorPanel::ShowRoute(ChartCanvas* cc, Route* route) {
   InspectorPanel* p = Get(true);
   if (!p || !route) return;
+  // A rename typed but not yet committed (no Enter, focus never left the
+  // field) belongs to the object being replaced: save it first.
+  p->CommitName();
   ClearHighlight(p->GetRoute(), p->GetPoint());
   p->m_canvas = cc;
   p->m_kind = Kind::kRoute;
@@ -196,6 +199,7 @@ void InspectorPanel::ShowRoute(ChartCanvas* cc, Route* route) {
 void InspectorPanel::ShowMark(ChartCanvas* cc, RoutePoint* point) {
   InspectorPanel* p = Get(true);
   if (!p || !point) return;
+  p->CommitName();
   ClearHighlight(p->GetRoute(), p->GetPoint());
   p->m_canvas = cc;
   p->m_kind = Kind::kMark;
@@ -209,6 +213,7 @@ void InspectorPanel::ShowMark(ChartCanvas* cc, RoutePoint* point) {
 void InspectorPanel::ShowTrack(ChartCanvas* cc, Track* track) {
   InspectorPanel* p = Get(true);
   if (!p || !track) return;
+  p->CommitName();
   ClearHighlight(p->GetRoute(), p->GetPoint());
   p->m_canvas = cc;
   p->m_kind = Kind::kTrack;
@@ -220,6 +225,7 @@ void InspectorPanel::ShowTrack(ChartCanvas* cc, Track* track) {
 void InspectorPanel::ShowAIS(ChartCanvas* cc, int mmsi) {
   InspectorPanel* p = Get(true);
   if (!p) return;
+  p->CommitName();
   ClearHighlight(p->GetRoute(), p->GetPoint());
   p->m_canvas = cc;
   p->m_kind = Kind::kAIS;

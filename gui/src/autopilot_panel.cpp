@@ -35,6 +35,26 @@ AutopilotPanel* s_instance = nullptr;
 wxString Deg() { return wxString::FromUTF8("\xC2\xB0"); }
 wxString Dot() { return wxString::FromUTF8("  \xC2\xB7  "); }
 
+/** Updates arrive several times a second: touch a label, and ask for a
+ * relayout, only when its text actually changes. */
+bool SetText(wxStaticText* t, const wxString& text) {
+  if (t->GetLabel() == text) return false;
+  t->SetLabel(text);
+  return true;
+}
+
+/** Show or hide \a w in \a sizer; true if that changed anything. */
+bool ShowIn(wxSizer* sizer, wxWindow* w, bool show) {
+  if (sizer->IsShown(w) == show) return false;
+  sizer->Show(w, show);
+  return true;
+}
+bool ShowIn(wxSizer* sizer, wxSizer* child, bool show) {
+  if (sizer->IsShown(child) == show) return false;
+  sizer->Show(child, show);
+  return true;
+}
+
 /** pypilot also reports normal states in these fields; flag real faults. */
 bool IsFault(const std::string& s) {
   if (s.empty()) return false;
@@ -445,28 +465,37 @@ void AutopilotPanel::UpdateFigures() {
   bool engaged = c.GetBool("ap.enabled");
   std::string mode = c.GetString("ap.mode", "compass");
 
+  bool relayout = false;
   wxString status;
   if (online) {
     status = wxString::Format(_("Connected to %s"), c.GetHost());
-    std::string ver = c.GetString("ap.version");
-    m_status->SetToolTip(wxString::FromUTF8(ver.c_str()));
+    wxString ver = wxString::FromUTF8(c.GetString("ap.version").c_str());
+    if (m_status->GetToolTipText() != ver) m_status->SetToolTip(ver);
   } else if (c.IsConnected()) {
     status = wxString::Format(_("Connected to %s, waiting for data"),
                               c.GetHost());
   } else {
     status = wxString::Format(_("Looking for pypilot at %s"), c.GetHost());
   }
-  m_status->SetLabel(status);
+  relayout |= SetText(m_status, status);
 
-  m_offline->SetLabel(
-      _("No autopilot connected. pypilot normally runs on the Raspberry Pi "
-        "itself (server \"localhost\") or on a tinypilot; enter its address "
-        "below."));
-  m_offline->Wrap(GetClientSize().x > 50 ? GetClientSize().x -
-                                               GetCharWidth() * 4
-                                         : GetCharWidth() * 36);
-  m_root->Show(m_offline, !online);
-  m_root->Show(m_controls, online);
+  if (!online) {
+    // Re-wrap only when the width changes: Wrap() is a full relayout of
+    // the text.
+    int wrap = GetClientSize().x > 50 ? GetClientSize().x - GetCharWidth() * 4
+                                      : GetCharWidth() * 36;
+    if (wrap != m_offlineWrap) {
+      m_offlineWrap = wrap;
+      m_offline->SetLabel(
+          _("No autopilot connected. pypilot normally runs on the Raspberry "
+            "Pi itself (server \"localhost\") or on a tinypilot; enter its "
+            "address below."));
+      m_offline->Wrap(wrap);
+      relayout = true;
+    }
+  }
+  relayout |= ShowIn(m_root, m_offline, !online);
+  relayout |= ShowIn(m_root, m_controls, online);
 
   if (online) {
     // Modes: rebuild only when the list changes.
@@ -478,6 +507,7 @@ void AutopilotPanel::UpdateFigures() {
     if (modes != m_modes) {
       m_modes = modes;
       RebuildModes();
+      relayout = true;
     }
     for (size_t i = 0; i < m_modes.size(); i++)
       m_modeButtons[i]->SetStyle(m_modes[i] == mode
@@ -488,11 +518,12 @@ void AutopilotPanel::UpdateFigures() {
     auto fmt = [wind](double v) {
       return wind ? wxString::Format("%+.0f", v) + Deg() : HeadingText(v);
     };
-    m_heading->SetLabel(c.IsNumber("ap.heading") ? fmt(c.GetNumber("ap.heading"))
-                                                 : "---");
-    m_command->SetLabel(engaged && c.IsNumber("ap.heading_command")
-                            ? fmt(c.GetNumber("ap.heading_command"))
-                            : "---");
+    relayout |= SetText(m_heading, c.IsNumber("ap.heading")
+                                       ? fmt(c.GetNumber("ap.heading"))
+                                       : "---");
+    relayout |= SetText(m_command, engaged && c.IsNumber("ap.heading_command")
+                                       ? fmt(c.GetNumber("ap.heading_command"))
+                                       : "---");
     m_command->SetForegroundColour(ui_theme::Get(
         engaged ? Color::Accent : Color::TextMuted));
 
@@ -503,16 +534,17 @@ void AutopilotPanel::UpdateFigures() {
 
     std::string tack = c.GetString("ap.tack.state", "none");
     bool tacking = tack != "none";
-    m_tackRow->Show(m_tackPort, engaged && !tacking);
-    m_tackRow->Show(m_tackStbd, engaged && !tacking);
-    m_tackRow->Show(m_tackState, tacking);
-    m_tackRow->Show(m_tackCancel, tacking);
+    relayout |= ShowIn(m_tackRow, m_tackPort, engaged && !tacking);
+    relayout |= ShowIn(m_tackRow, m_tackStbd, engaged && !tacking);
+    relayout |= ShowIn(m_tackRow, m_tackState, tacking);
+    relayout |= ShowIn(m_tackRow, m_tackCancel, tacking);
     if (tacking) {
       wxString dir = c.GetString("ap.tack.direction") == "port"
                          ? _("to port")
                          : _("to starboard");
       wxString what = tack == "tacking" ? _("Tacking %s") : _("Tack %s in %ds");
-      m_tackState->SetLabel(
+      relayout |= SetText(
+          m_tackState,
           tack == "tacking"
               ? wxString::Format(what, dir)
               : wxString::Format(what, dir,
@@ -521,11 +553,12 @@ void AutopilotPanel::UpdateFigures() {
 
     bool rudder = c.IsNumber("rudder.angle") &&
                   c.GetString("rudder.source", "none") != "none";
-    m_controls->Show(m_rudderLabel, rudder);
-    m_controls->Show(m_rudder, rudder);
+    relayout |= ShowIn(m_controls, m_rudderLabel, rudder);
+    relayout |= ShowIn(m_controls, m_rudder, rudder);
     if (rudder) {
       double a = c.GetNumber("rudder.angle");
-      m_rudderLabel->SetLabel(wxString::Format(_("RUDDER  %+.0f"), a) + Deg());
+      relayout |=
+          SetText(m_rudderLabel, wxString::Format(_("RUDDER  %+.0f"), a) + Deg());
       m_rudder->SetAngle(a, c.GetNumber("rudder.range", 30));
     }
 
@@ -549,14 +582,14 @@ void AutopilotPanel::UpdateFigures() {
       servo += (servo.IsEmpty() ? "" : "\n") + wxString(_("No motor controller"));
       alert = true;
     }
-    m_servo->SetLabel(servo);
+    relayout |= SetText(m_servo, servo);
     m_servo->SetForegroundColour(
         ui_theme::Get(alert ? Color::Warning : Color::TextMuted));
   }
 
   m_connect->SetStyle(online ? BigButton::Style::kNormal
                              : BigButton::Style::kPrimary);
-  Layout();
+  if (relayout) Layout();
 }
 
 }  // namespace pypilot

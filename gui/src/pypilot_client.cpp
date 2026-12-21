@@ -25,6 +25,14 @@ const char* const kHostKey = "/Settings/NorCPN/PypilotHost";
 const unsigned short kPort = 23322;
 const int kRetryMs = 5000;
 const int kStaleMs = 5000;
+/** While connected, the retry timer doubles as a watchdog: quiet for
+ * kProbeMs and the watch is re-sent (pypilot answers with every watched
+ * value); quiet for kDeadMs and the connection is treated as dead. A link
+ * that vanishes without a FIN (Wi-Fi drop, tinypilot power loss) otherwise
+ * never reports wxSOCKET_LOST and the client waits forever. */
+const int kWatchdogMs = 5000;
+const int kProbeMs = 10000;
+const int kDeadMs = 30000;
 
 /** Values the autopilot panel and rail chip use, with watch periods (s).
  * `true` means "every change". */
@@ -107,10 +115,14 @@ void Client::ConnectTo(const wxString& ip) {
                       wxSOCKET_LOST_FLAG);
   m_socket->Notify(true);
   m_socket->Connect(addr, false);
+  // A connect to an unreachable host can hang for minutes before the
+  // kernel gives up: give it kDeadMs, then start over.
+  m_retry.StartOnce(kDeadMs);
 }
 
 void Client::Drop() {
   bool was = m_connected;
+  m_retry.Stop();
   m_connected = false;
   m_connecting = false;
   ++m_generation;
@@ -131,9 +143,8 @@ void Client::OnSocket(wxSocketEvent& event) {
       m_connecting = false;
       m_connected = true;
       m_lastData = wxGetLocalTimeMillis();
-      nlohmann::json watch = nlohmann::json::parse(kWatch);
-      std::string line = "watch=" + watch.dump() + "\n";
-      m_socket->Write(line.data(), line.size());
+      SendWatch();
+      m_retry.Start(kWatchdogMs);
       Notify();
       break;
     }
@@ -148,7 +159,27 @@ void Client::OnSocket(wxSocketEvent& event) {
   }
 }
 
-void Client::OnRetry(wxTimerEvent&) { Connect(); }
+void Client::SendWatch() {
+  if (!m_socket) return;
+  nlohmann::json watch = nlohmann::json::parse(kWatch);
+  std::string line = "watch=" + watch.dump() + "\n";
+  m_socket->Write(line.data(), line.size());
+}
+
+void Client::OnRetry(wxTimerEvent&) {
+  if (!m_connected) {
+    if (m_socket) Drop();  // connect attempt timed out
+    Connect();
+    return;
+  }
+  long quiet = (wxGetLocalTimeMillis() - m_lastData).ToLong();
+  if (quiet > kDeadMs) {
+    Drop();
+    Connect();
+  } else if (quiet > kProbeMs) {
+    SendWatch();
+  }
+}
 
 void Client::ReadLines() {
   char buf[4096];

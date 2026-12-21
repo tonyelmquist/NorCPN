@@ -887,7 +887,7 @@ void StyleManager::Init(const wxString& fromPath) {
       continue;
     }
 
-    TiXmlElement* styleElem = hRoot.FirstChild().Element();
+    TiXmlElement* styleElem = hRoot.FirstChildElement().Element();
 
     for (; styleElem; styleElem = styleElem->NextSiblingElement()) {
       if (wxString(styleElem->Value(), wxConvUTF8) == "style") {
@@ -898,7 +898,7 @@ void StyleManager::Init(const wxString& fromPath) {
         style->sysname = wxString(styleElem->Attribute("sysname"), wxConvUTF8);
         style->myConfigFileDir = fromPath;
 
-        TiXmlElement* subNode = styleElem->FirstChild()->ToElement();
+        TiXmlElement* subNode = styleElem->FirstChildElement();
 
         for (; subNode; subNode = subNode->NextSiblingElement()) {
           wxString nodeType(subNode->Value(), wxConvUTF8);
@@ -955,7 +955,7 @@ void StyleManager::Init(const wxString& fromPath) {
             continue;
           }
           if (nodeType == "icons") {
-            TiXmlElement* iconNode = subNode->FirstChild()->ToElement();
+            TiXmlElement* iconNode = subNode->FirstChildElement();
 
             for (; iconNode; iconNode = iconNode->NextSiblingElement()) {
               wxString nodeType(iconNode->Value(), wxConvUTF8);
@@ -984,7 +984,7 @@ void StyleManager::Init(const wxString& fromPath) {
             }
           }
           if (nodeType == "tools") {
-            TiXmlElement* toolNode = subNode->FirstChild()->ToElement();
+            TiXmlElement* toolNode = subNode->FirstChildElement();
 
             for (; toolNode; toolNode = toolNode->NextSiblingElement()) {
               wxString nodeType(toolNode->Value(), wxConvUTF8);
@@ -993,7 +993,7 @@ void StyleManager::Init(const wxString& fromPath) {
                 int orientation = 0;
                 if (nodeType == "vertical") orientation = 1;
 
-                TiXmlElement* attrNode = toolNode->FirstChild()->ToElement();
+                TiXmlElement* attrNode = toolNode->FirstChildElement();
                 for (; attrNode; attrNode = attrNode->NextSiblingElement()) {
                   wxString nodeType(attrNode->Value(), wxConvUTF8);
                   if (nodeType == "separation") {
@@ -1091,7 +1091,7 @@ void StyleManager::Init(const wxString& fromPath) {
                 continue;
               }
               if (nodeType == "compass") {
-                TiXmlElement* attrNode = toolNode->FirstChild()->ToElement();
+                TiXmlElement* attrNode = toolNode->FirstChildElement();
                 for (; attrNode; attrNode = attrNode->NextSiblingElement()) {
                   wxString nodeType(attrNode->Value(), wxConvUTF8);
                   if (nodeType == "margin") {

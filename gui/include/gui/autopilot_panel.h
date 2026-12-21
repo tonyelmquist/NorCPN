@@ -62,6 +62,7 @@ private:
   wxStaticText* m_title;
   wxStaticText* m_status;
   wxStaticText* m_offline;
+  int m_offlineWrap = -1;  ///< Width m_offline was last wrapped to
   wxStaticText* m_headingLabel;
   wxStaticText* m_heading;
   wxStaticText* m_commandLabel;

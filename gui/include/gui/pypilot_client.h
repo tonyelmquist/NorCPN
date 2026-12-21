@@ -74,6 +74,7 @@ private:
   void Drop();
   void OnSocket(wxSocketEvent& event);
   void OnRetry(wxTimerEvent&);
+  void SendWatch();
   void ReadLines();
   void Notify();
 
